@@ -1,4 +1,4 @@
-import { gestalteCover, gestalteSeite, type Buchkontext, type Seitenbild } from '../buch/seite'
+import { gestalteCover, gestalteSeite, rueckenVon, type Buchkontext, type Seitenbild } from '../buch/seite'
 import { canvasMesser, ladeSchriften } from '../buch/schriften'
 import { designVon, AKTUELLES_DESIGN } from '../buch/design'
 import { zeichneSeite, type Ctx } from '../buch/zeichne'
@@ -13,7 +13,7 @@ import { buchkontext } from '../logik/kontext'
 import { Abgebrochen, type Exportbericht, type Steuerung } from '../arbeit/typen'
 import { exifBlock } from './exif'
 import { JpegSchreiber } from './jpeg'
-import { exportMasse, PX_PRO_MM } from './masse'
+import { exportMasse } from './masse'
 import { crc32 } from './zip'
 
 type Zeichner = (ctx: Ctx, teil: number) => Promise<void>
@@ -34,7 +34,7 @@ async function rendere(
     await zeichne(flaechen[t].ctx, t)
     if (s.abgebrochen()) throw new Abgebrochen()
   }
-  const jpg = new JpegSchreiber(m.breite, m.hoehe, DRUCK.jpegQualitaet, DRUCK.dpi, exifBlock({ zeit, dpi: DRUCK.dpi }))
+  const jpg = new JpegSchreiber(m.breite, m.hoehe, DRUCK.jpegQualitaet, m.dpi, exifBlock({ zeit, dpi: m.dpi }))
   const STREIFEN = 64
   const zeile = m.breite * 4
   const puffer = new Uint8ClampedArray(zeile * STREIFEN)
@@ -54,7 +54,7 @@ async function rendere(
   return jpg.fertig()
 }
 
-async function fuehreAus(auftrag: string, stand: string, plan: Ausgabedatei[], formatId: FormatId, zeichner: (d: Ausgabedatei) => Zeichner, s: Steuerung): Promise<Exportbericht> {
+async function fuehreAus(auftrag: string, stand: string, seiten: number, plan: Ausgabedatei[], formatId: FormatId, zeichner: (d: Ausgabedatei) => Zeichner, s: Steuerung): Promise<Exportbericht> {
   // Nur der letzte Export bleibt gespeichert
   await loescheExport()
   const flaechen: { c: { width: number; height: number }; ctx: Ctx }[] = []
@@ -72,7 +72,7 @@ async function fuehreAus(auftrag: string, stand: string, plan: Ausgabedatei[], f
       await speichereExportdatei({ schluessel: `${auftrag}/${String(i).padStart(3, '0')}`, auftrag, reihe: i, ordner: d.ordner, name: d.name, blob, crc: crc32(teile) })
       bytes += blob.size
     }
-    const eintrag: Exportstand = { id: auftrag, auftrag, stand, dateien: plan.length, bytes, fertigAm: new Date().toISOString() }
+    const eintrag: Exportstand = { id: auftrag, auftrag, stand, seiten, dateien: plan.length, bytes, fertigAm: new Date().toISOString() }
     await setzeMerker('export:' + auftrag, eintrag)
     return { auftrag, dateien: plan.length, bytes }
   } catch (e) {
@@ -88,18 +88,20 @@ export async function exportiereBand(bandId: string, s: Steuerung): Promise<Expo
   if (!band?.buch?.length) throw new Error('Dieser Band hat noch keine Seiten.')
   const fotos = await holeFotos(bandId)
   const design = designVon(band.designVersion)
-  await ladeSchriften(design.schrift.satz)
-  const k: Buchkontext = buchkontext(band, fotos, canvasMesser(design.schrift.familie, design.schrift.gewicht))
-  const plan = [...ANBIETER.planeInnenseiten(band.buch.length), ...ANBIETER.planeCover()]
+  await ladeSchriften(design.schriftsatz)
+  const k: Buchkontext = buchkontext(band, fotos, canvasMesser(design.schriften))
+  const plan = [...ANBIETER.planeInnenseiten(band.buch.length), ...ANBIETER.planeCover(rueckenVon(band, k.format))]
 
   const zeichner = (d: Ausgabedatei): Zeichner => async (ctx, teil) => {
     const seite: Seitenbild = d.inhalt.art === 'cover'
-      ? gestalteCover(k, d.inhalt.seite)
+      ? gestalteCover(k)
       : gestalteSeite(k, band.buch![d.inhalt.seiten[teil] - 1], d.inhalt.seiten[teil])
     let offen: GeladenesBild | null = null
-    const z = DRUCK.zugabeMm * PX_PRO_MM
+    const m = exportMasse(k.format, d), cover = d.inhalt.art === 'cover'
+    const x0 = cover ? k.format.cover.beschnittSeite * m.pxProMm - teil * m.teilBreite : DRUCK.zugabeMm * m.pxProMm
+    const y0 = (cover ? k.format.cover.beschnittOben : DRUCK.zugabeMm) * m.pxProMm
     try {
-      await zeichneSeite(ctx, seite, PX_PRO_MM, z, z, async (id) => {
+      await zeichneSeite(ctx, seite, m.pxProMm, x0, y0, async (id) => {
         const f = k.fotos.get(id)!
         const blob = await holeBild('originale', id)
         if (!blob) throw new Error(`Das Original von „${f.name}“ fehlt.`)
@@ -111,16 +113,16 @@ export async function exportiereBand(bandId: string, s: Steuerung): Promise<Expo
       }, { platzhalter: false, nachFoto: () => { offen?.frei(); offen = null }, abgebrochen: s.abgebrochen })
     } finally { (offen as GeladenesBild | null)?.frei() }
   }
-  return fuehreAus(bandId, band.geaendert, plan, band.formatId, zeichner, s)
+  return fuehreAus(bandId, band.geaendert, band.buch.length, plan, band.formatId, zeichner, s)
 }
 
 export async function exportiereTestseiten(formatId: FormatId, s: Steuerung): Promise<Exportbericht> {
   const design = designVon(AKTUELLES_DESIGN)
-  await ladeSchriften(design.schrift.satz)
+  await ladeSchriften(design.schriftsatz)
   const format = FORMATE[formatId]
   const n = format.seiten.min
   const plan = ANBIETER.planeInnenseiten(n)
-  return fuehreAus('test:' + formatId, 'test', plan, formatId, (d) => async (ctx, teil) => {
+  return fuehreAus('test:' + formatId, 'test', n, plan, formatId, (d) => async (ctx, teil) => {
     if (d.inhalt.art === 'seiten') testseite(ctx, format, d.inhalt.seiten[teil], n, design)
   }, s)
 }

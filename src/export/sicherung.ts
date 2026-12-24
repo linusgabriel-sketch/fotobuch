@@ -1,5 +1,6 @@
 import { designVon } from '../buch/design'
 import { holeBand, holeBild, holeExportdateien, holeExportstand, holeFotos, speichereBand, speichereNeuesFoto, loescheBand } from '../daten/db'
+import { ergaenze } from '../daten/altbestand'
 import { FORMATE } from '../konfig/formate'
 import { REGELN } from '../konfig/regeln'
 import { inBuchfolge } from '../logik/fotos'
@@ -117,7 +118,7 @@ export async function stelleWiederHer(dateien: File[], s: Steuerung): Promise<{ 
           await verkleinere(bild, REGELN.vorschauPx, 0.85), await verkleinere(bild, REGELN.miniaturPx, 0.8))
       } finally { bild.frei() }
     }
-    const b = info.band
+    const b = ergaenze(info.band)
     await speichereBand({
       ...b, id: bandId, gesichert: info.erstellt,
       urlaube: b.urlaube.map((u) => ({

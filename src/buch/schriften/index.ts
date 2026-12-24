@@ -1,28 +1,22 @@
-import type { Gewicht } from '../design/typen'
+import type { BuchDesign, Schriftart } from '../design/typen'
 import type { Messer } from '../text'
-import l4 from './v1/source-serif-4-latin-400-normal.woff2?url'
-import l6 from './v1/source-serif-4-latin-600-normal.woff2?url'
-import le4 from './v1/source-serif-4-latin-ext-400-normal.woff2?url'
-import le6 from './v1/source-serif-4-latin-ext-600-normal.woff2?url'
-import g4 from './v1/source-serif-4-greek-400-normal.woff2?url'
-import g6 from './v1/source-serif-4-greek-600-normal.woff2?url'
-import c4 from './v1/source-serif-4-cyrillic-400-normal.woff2?url'
-import c6 from './v1/source-serif-4-cyrillic-600-normal.woff2?url'
 
 const LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'
 const LATIN_EXT = 'U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
 const GRIECHISCH = 'U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF'
 const KYRILLISCH = 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'
 
+const url = import.meta.glob<string>('./v1/*.woff2', { eager: true, query: '?url', import: 'default' })
+const BEREICHE = { latin: LATIN, 'latin-ext': LATIN_EXT, greek: GRIECHISCH, cyrillic: KYRILLISCH } as const
+const v1 = (datei: string, familie: string, gewichte: number[], bereiche: (keyof typeof BEREICHE)[]) =>
+  gewichte.flatMap((g) => bereiche.map((b) => ({ familie, gewicht: g, bereich: BEREICHE[b], url: url[`./v1/${datei}-${b}-${g}-normal.woff2`] })))
+
 /** Schriftsätze je Design. Dateien liegen in der App und kommen nie aus dem Netz. */
-const SAETZE: Record<string, { familie: string; dateien: [string, number, string][] }> = {
-  v1: {
-    familie: 'Fotobuch Serif',
-    dateien: [
-      [l4, 400, LATIN], [l6, 600, LATIN], [le4, 400, LATIN_EXT], [le6, 600, LATIN_EXT],
-      [g4, 400, GRIECHISCH], [g6, 600, GRIECHISCH], [c4, 400, KYRILLISCH], [c6, 600, KYRILLISCH],
-    ],
-  },
+const SAETZE: Record<string, { familie: string; gewicht: number; bereich: string; url: string }[]> = {
+  v1: [
+    ...v1('unbounded', 'Buch Unbounded', [400, 500, 700, 800], ['latin', 'latin-ext', 'cyrillic']),
+    ...v1('inter-tight', 'Buch Inter Tight', [400, 500], ['latin', 'latin-ext', 'greek', 'cyrillic']),
+  ],
 }
 
 type MitSchriften = { fonts: FontFaceSet }
@@ -44,17 +38,17 @@ async function lade(satz: string) {
   if (!s) throw new Error(`Schriftsatz ${satz} fehlt`)
   const ziel = typeof document !== 'undefined' ? document.fonts : (self as unknown as MitSchriften).fonts
   if (!ziel || typeof FontFace === 'undefined') throw new Error('Schriften können hier nicht geladen werden')
-  await Promise.all(s.dateien.map(async ([url, gewicht, bereich]) => {
-    const antwort = await fetch(url)
+  await Promise.all(s.map(async (d) => {
+    const antwort = await fetch(d.url)
     if (!antwort.ok) throw new Error('Schriftdatei nicht gefunden')
-    const f = new FontFace(s.familie, await antwort.arrayBuffer(), { weight: String(gewicht), unicodeRange: bereich })
+    const f = new FontFace(d.familie, await antwort.arrayBuffer(), { weight: String(d.gewicht), unicodeRange: d.bereich })
     ziel.add(await f.load())
   }))
   // Gegenprobe: Breite muss sich von der Ersatzschrift unterscheiden
   const ctx = messContext()
   const probe = 'Hamburgefonstiv ÄÖÜß 0123'
-  for (const ersatz of ['monospace', 'sans-serif']) {
-    ctx.font = `400 100px "${s.familie}", ${ersatz}`
+  for (const familie of new Set(s.map((d) => d.familie))) for (const ersatz of ['monospace', 'sans-serif']) {
+    ctx.font = `400 100px "${familie}", ${ersatz}`
     const a = ctx.measureText(probe).width
     ctx.font = `400 100px ${ersatz}`
     if (Math.abs(a - ctx.measureText(probe).width) < 0.5) throw new Error('Die Buchschrift wurde nicht angewendet')
@@ -66,15 +60,15 @@ function messContext() {
   return c.getContext('2d') as CanvasRenderingContext2D
 }
 
-export function canvasMesser(familie: string, gewichte: Record<Gewicht, number>): Messer {
+export function canvasMesser(schriften: BuchDesign['schriften']): Messer {
   const ctx = messContext()
   const merker = new Map<string, number>()
   return {
-    breite(text, gewicht) {
-      const s = gewicht + text
+    breite(text, schrift: Schriftart, gewicht) {
+      const s = schrift + gewicht + text
       let b = merker.get(s)
       if (b === undefined) {
-        ctx.font = `${gewichte[gewicht]} 100px "${familie}", serif`
+        ctx.font = `${gewicht} 100px "${schriften[schrift].familie}", sans-serif`
         b = ctx.measureText(text).width / 100
         if (merker.size > 20000) merker.clear()
         merker.set(s, b)

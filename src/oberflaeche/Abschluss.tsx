@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Exportbericht, Sicherungsteil } from '../arbeit/typen'
-import { rueckentext } from '../buch/seite'
+import { rueckenVon } from '../buch/seite'
 import { ANBIETER } from '../druck'
 import { bandDateiname } from '../export/sicherung'
 import { DRUCK } from '../konfig/formate'
@@ -8,7 +8,7 @@ import { pruefe, type Ziel } from '../logik/pruefen'
 import { datumText } from '../logik/zeit'
 import { Ausgabe } from './Ausgabe'
 import { useBand } from './BandKontext'
-import { arbeite, frage, Knopf, kopiere, lade, mb, melde, teile } from './bausteine'
+import { arbeite, frage, Knopf, lade, mb, melde, teile } from './bausteine'
 
 export function Abschluss({ springe }: { springe: (z: Ziel) => void }) {
   const { band, kontext, format, aendere } = useBand()
@@ -17,9 +17,8 @@ export function Abschluss({ springe }: { springe: (z: Ziel) => void }) {
   const [marke, setMarke] = useState(0)
   const [sicherung, setSicherung] = useState<Sicherungsteil[] | null>(null)
   const seiten = band.buch?.length ?? 0
-  const ruecken = rueckentext(band, kontext.design)
   const innen = ANBIETER.planeInnenseiten(seiten).length
-  const hilfe = ANBIETER.bestellhilfe({ format, seitenzahl: seiten, rueckentext: ruecken, dateien: innen })
+  const hilfe = ANBIETER.bestellhilfe({ format, seitenzahl: seiten, rueckenMm: rueckenVon(band, format), dateien: innen })
   const ungesichert = !band.gesichert || band.gesichert < band.geaendert
   const [hinweis, setHinweis] = useState(false)
 
@@ -57,15 +56,14 @@ export function Abschluss({ springe }: { springe: (z: Ziel) => void }) {
       <section className="karte">
         <h2>2. Exportieren</h2>
         {!format.geprueft && <p className="hinweis warn">Das Format {format.name} ist noch nicht am dm-Editor geprüft. Teste es zuerst mit den Testseiten.</p>}
-        <p className="leise">{innen} Bilder für innen und 2 für das Cover, {DRUCK.dpi} dpi. Das dauert ein paar Minuten. Lass die App dabei geöffnet.</p>
+        <p className="leise">{innen} Bilder für innen und eins für das Cover, {DRUCK.dpi} dpi. Das dauert ein paar Minuten. Lass die App dabei geöffnet.</p>
         <Knopf art="haupt" disabled={!seiten} onClick={exportiere}>Seiten exportieren</Knopf>
-        <Ausgabe auftrag={band.id} name={`${bandDateiname(band)} Druck`} stand={band.geaendert} marke={marke} nachher={() => setHinweis(true)} />
+        <Ausgabe auftrag={band.id} name={`${bandDateiname(band)} Druck`} stand={band.geaendert} seiten={seiten} marke={marke} nachher={() => setHinweis(true)} />
       </section>
       {seiten > 0 && (
         <section className="karte">
           <h2>3. Bei dm bestellen</h2>
           <dl className="angaben">{hilfe.angaben.map(([k, v]) => [<dt key={k}>{k}</dt>, <dd key={k + 'v'}>{v}</dd>])}</dl>
-          <Knopf onClick={() => kopiere(ruecken)}>Rückentext kopieren</Knopf>
           <Checkliste key={band.id} punkte={hilfe.schritte} />
         </section>
       )}

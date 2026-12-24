@@ -1,121 +1,63 @@
-import type { BuchDesign } from './typen'
+import type { BuchDesign, Knoten } from './typen'
 
 /**
  * Buchdesign Version 1. EINGEFROREN, sobald der erste Band gedruckt ist:
  * Für Änderungen eine neue Datei v2.ts anlegen und in index.ts eintragen.
- * Der Test "design" schlägt an, wenn sich diese Datei ändert.
+ * Der Test "Design 1 ist eingefroren" schlägt an, wenn sich etwas ändert.
  */
-const TINTE = '#22252a'
-const LEISE = '#6b7078'
-const PAPIER = '#ffffff'
-const GRUND = '#eceae5'
+const drei: Knoten = { spalte: ['foto', { zeile: ['foto', 'foto'], anteile: [1, 1] }], anteile: [144.5, 127.5] }
+const vier: Knoten = { zeile: ['foto', { spalte: ['foto', 'foto', 'foto'], anteile: [1, 1, 1] }], anteile: [119.8, 89.2] }
 
 export const v1: BuchDesign = {
   version: 1,
-  name: 'Neutral',
-  schrift: { familie: 'Fotobuch Serif', satz: 'v1', gewicht: { normal: 400, fett: 600 } },
-  farben: { papier: PAPIER, platzhalter: '#e6e7ea' },
-  raender: { aussen: 15, falz: 20, oben: 16, unten: 18 },
-  abstaende: { bilder: 5, beschriftung: 2, ueberschrift: 7, textfeld: 9, absatz: 2.5 },
-  bildformate: { quer: 4 / 3, hoch: 3 / 4, quadrat: 1 },
-  textfeldAnteil: 0.36,
-  beschriftungMaxZeilen: 3,
+  name: 'Schwarz',
+  schriftsatz: 'v1',
+  schriften: {
+    titel: { familie: 'Buch Unbounded', versalhoehe: 0.75 },
+    text: { familie: 'Buch Inter Tight', versalhoehe: 0.7275 },
+  },
+  farben: { grund: '#000000', schrift: '#ffffff', platzhalter: '#2a2c30', band: '#006b7a' },
+  fuge: 3,
+  textrand: 15,
+  kleinster: 0.6,
   stile: {
-    titelGross: { pt: 34, zeile: 1.15, gewicht: 'fett', farbe: TINTE },
-    kapitel: { pt: 28, zeile: 1.15, gewicht: 'fett', farbe: TINTE },
-    ueberschrift: { pt: 15, zeile: 1.25, gewicht: 'fett', farbe: TINTE },
-    untertitel: { pt: 14, zeile: 1.35, gewicht: 'normal', farbe: TINTE },
-    klein: { pt: 11, zeile: 1.4, gewicht: 'normal', farbe: LEISE },
-    text: { pt: 11.5, zeile: 1.5, gewicht: 'normal', farbe: TINTE },
-    beschriftung: { pt: 9, zeile: 1.35, gewicht: 'normal', farbe: LEISE },
+    titelVorne: { schrift: 'titel', mm: 27, gewicht: 800, zeile: 1.02 },
+    urlaub: { schrift: 'titel', mm: 26, gewicht: 800, zeile: 1 },
+    bandHinten: { schrift: 'titel', mm: 21, gewicht: 800, zeile: 1 },
+    gross: { schrift: 'titel', mm: 17, gewicht: 800, zeile: 1.12 },
+    route: { schrift: 'titel', mm: 8, gewicht: 400, zeile: 1.35 },
+    saetze: { schrift: 'text', mm: 7.7, gewicht: 500, zeile: 1.35 },
+    zeitraum: { schrift: 'titel', mm: 7, gewicht: 400, zeile: 1.2 },
+    kurz: { schrift: 'text', mm: 6.7, gewicht: 500, zeile: 1.35 },
+    ort: { schrift: 'titel', mm: 11, gewicht: 700, zeile: 1.12 },
+    rueckenBand: { schrift: 'titel', mm: 7, gewicht: 800, zeile: 1 },
+    rueckenTitel: { schrift: 'titel', mm: 7, gewicht: 500, zeile: 1 },
+    seite1Titel: { schrift: 'titel', mm: 16.5, gewicht: 800, zeile: 1.1 },
+    seite1Jahr: { schrift: 'titel', mm: 16.5, gewicht: 800, zeile: 1.1 },
+  },
+  streifen: [23, 34, 44],
+  gross: { luft: 15, maxZeichen: 60, maxZeilen: 4 },
+  banner: { seite: 13, oben: 13.5, unten: 7 },
+  auftakt: { fotoHoehe: 197, oben: 11.5, abstand: 9 },
+  seite1: { rand: 30, abstand: 5.8 },
+  cover: {
+    vorne: { links: 16, oben: 16 },
+    hinten: { links: 16, unten: 26, abstand: 9, sperrzone: 20 },
+    ruecken: { anteil: 0.55, max: 7, rand: 15 },
+    verlauf: { kontrast: 3, auslauf: 120 },
   },
   vorlagen: [
-    { id: 'randlos', name: 'Randlos', fotos: 1, flaeche: 'randlos', varianten: [{ foto: 'eigen' }] },
-    { id: 'einzel', name: 'Mit Rand', fotos: 1, flaeche: 'satz', varianten: [{ foto: 'eigen' }] },
+    { id: 'ganz', name: 'Ganze Seite', fotos: 1, hoch: 'foto', quer: 'foto' },
     {
-      id: 'zwei', name: 'Zwei Fotos', fotos: 2, flaeche: 'satz',
-      varianten: [
-        { spalte: [{ foto: 'quer' }, { foto: 'quer' }] },
-        { zeile: [{ foto: 'quer' }, { foto: 'quer' }] },
-        { zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] },
-        { spalte: [{ foto: 'quer' }, { foto: 'hoch' }] },
-        { spalte: [{ foto: 'hoch' }, { foto: 'quer' }] },
-        { zeile: [{ foto: 'quer' }, { foto: 'hoch' }] },
-        { zeile: [{ foto: 'hoch' }, { foto: 'quer' }] },
-      ],
+      id: 'zwei', name: 'Zwei Fotos', fotos: 2,
+      hoch: { spalte: ['foto', 'foto'], anteile: [1, 1] }, quer: { zeile: ['foto', 'foto'], anteile: [1, 1] },
     },
     {
-      id: 'drei', name: 'Drei Fotos', fotos: 3, flaeche: 'satz',
-      varianten: [
-        { spalte: [{ foto: 'quer' }, { zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }] },
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }, { foto: 'quer' }] },
-        { spalte: [{ foto: 'quer' }, { zeile: [{ foto: 'quer' }, { foto: 'quer' }] }] },
-        { zeile: [{ foto: 'hoch' }, { spalte: [{ foto: 'hoch' }, { foto: 'hoch' }] }] },
-        { zeile: [{ spalte: [{ foto: 'quer' }, { foto: 'quer' }] }, { foto: 'hoch' }] },
-        { zeile: [{ foto: 'hoch' }, { spalte: [{ foto: 'quer' }, { foto: 'quer' }] }] },
-        { spalte: [{ zeile: [{ foto: 'quer' }, { foto: 'hoch' }] }, { foto: 'quer' }] },
-        { spalte: [{ foto: 'quer' }, { zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }] },
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }, { foto: 'hoch' }] },
-      ],
+      id: 'drei', name: 'Drei Fotos', fotos: 3,
+      hoch: drei, quer: { zeile: ['foto', { spalte: ['foto', 'foto'], anteile: [1, 1] }], anteile: [170, 112] },
     },
-    {
-      id: 'vier', name: 'Vier Fotos', fotos: 4, flaeche: 'satz',
-      varianten: [
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }, { zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }] },
-        { spalte: [{ zeile: [{ foto: 'quer' }, { foto: 'quer' }] }, { zeile: [{ foto: 'quer' }, { foto: 'quer' }] }] },
-        { spalte: [{ zeile: [{ foto: 'quer' }, { foto: 'quer' }] }, { zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }] },
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'hoch' }] }, { zeile: [{ foto: 'quer' }, { foto: 'quer' }] }] },
-        { spalte: [{ zeile: [{ foto: 'quer' }, { foto: 'hoch' }] }, { zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }] },
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }, { zeile: [{ foto: 'quer' }, { foto: 'hoch' }] }] },
-        { spalte: [{ zeile: [{ foto: 'quer' }, { foto: 'hoch' }] }, { zeile: [{ foto: 'quer' }, { foto: 'hoch' }] }] },
-        { spalte: [{ zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }, { zeile: [{ foto: 'hoch' }, { foto: 'quer' }] }] },
-        { spalte: [{ foto: 'quer' }, { zeile: [{ foto: 'quer' }, { foto: 'quer' }, { foto: 'quer' }] }] },
-        { spalte: [{ foto: 'quer' }, { zeile: [{ foto: 'hoch' }, { foto: 'hoch' }, { foto: 'hoch' }] }] },
-      ],
-    },
-    { id: 'foto-text', name: 'Foto und Text', fotos: 1, flaeche: 'satz', text: 'feld', varianten: [{ foto: 'eigen' }] },
-    { id: 'text', name: 'Nur Text', fotos: 0, flaeche: 'satz', text: 'seite', varianten: [] },
+    { id: 'vier', name: 'Vier Fotos', fotos: 4, hoch: vier, quer: vier },
+    { id: 'unten', name: 'Text unten', fotos: 1, hoch: 'foto', quer: 'foto', text: 'unten' },
+    { id: 'oben', name: 'Großer Text', fotos: 1, hoch: 'foto', quer: 'foto', text: 'oben' },
   ],
-  kapitel: {
-    grund: PAPIER, rand: 'satz', waagrecht: 'links', senkrecht: 'mitte',
-    teile: [
-      { foto: 'eigen' },
-      { feld: 'titel', stil: 'kapitel', abstand: 12 },
-      { feld: 'zeitraum', stil: 'untertitel', abstand: 3 },
-    ],
-  },
-  titelseite: {
-    grund: PAPIER, rand: 32, waagrecht: 'mitte', senkrecht: 'mitte',
-    teile: [
-      { feld: 'band', stil: 'klein' },
-      { feld: 'titel', stil: 'titelGross', abstand: 8 },
-      { feld: 'untertitel', stil: 'untertitel', abstand: 5 },
-      { feld: 'jahr', stil: 'untertitel', abstand: 5 },
-    ],
-  },
-  schlussseite: {
-    grund: PAPIER, rand: 32, waagrecht: 'mitte', senkrecht: 'mitte',
-    teile: [
-      { feld: 'text', stil: 'text' },
-      { feld: 'band', stil: 'klein', abstand: 8 },
-    ],
-  },
-  coverVorne: {
-    grund: GRUND, rand: 32, waagrecht: 'mitte', senkrecht: 'mitte',
-    teile: [
-      { foto: 'quadrat' },
-      { feld: 'titel', stil: 'titelGross', abstand: 13 },
-      { feld: 'untertitel', stil: 'untertitel', abstand: 3 },
-      { feld: 'band', stil: 'klein', abstand: 6 },
-    ],
-  },
-  coverHinten: {
-    grund: GRUND, rand: 32, waagrecht: 'mitte', senkrecht: 'mitte',
-    teile: [
-      { feld: 'text', stil: 'text' },
-      { feld: 'band', stil: 'klein', abstand: 10 },
-    ],
-  },
-  rueckentext: 'Band {nummer} · {titel} {jahr}',
-  bandText: 'Band {nummer}',
 }

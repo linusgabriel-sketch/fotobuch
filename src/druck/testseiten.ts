@@ -29,7 +29,7 @@ export function testseite(ctx: Ctx, format: Format, nummer: number, gesamt: numb
     ctx.save()
     ctx.translate(x, y)
     ctx.scale(mm / 100, mm / 100)
-    ctx.font = `${fett ? d.schrift.gewicht.fett : d.schrift.gewicht.normal} 100px "${d.schrift.familie}", serif`
+    ctx.font = fett ? `800 100px "${d.schriften.titel.familie}", sans-serif` : `500 100px "${d.schriften.text.familie}", sans-serif`
     ctx.fillStyle = farbe
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

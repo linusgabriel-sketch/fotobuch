@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Band, Foto } from '../modell/typen'
+import { ergaenze } from './altbestand'
 
 export type Bildart = 'originale' | 'vorschauen' | 'miniaturen'
 
@@ -14,7 +15,7 @@ export interface Exportdatei {
   crc: number
 }
 /** Merkt sich, zu welchem Stand die fertigen Dateien gehören */
-export interface Exportstand { id: string; auftrag: string; stand: string; dateien: number; bytes: number; fertigAm: string }
+export interface Exportstand { id: string; auftrag: string; stand: string; seiten: number; dateien: number; bytes: number; fertigAm: string }
 
 interface Schema extends DBSchema {
   baende: { key: string; value: Band }
@@ -45,8 +46,8 @@ export function db() {
   return verbindung
 }
 
-export const holeBaende = async () => (await (await db()).getAll('baende')).sort((a, b) => a.nummer - b.nummer || a.angelegt.localeCompare(b.angelegt))
-export const holeBand = async (id: string) => (await db()).get('baende', id)
+export const holeBaende = async () => (await (await db()).getAll('baende')).map(ergaenze).sort((a, b) => a.nummer - b.nummer || a.angelegt.localeCompare(b.angelegt))
+export const holeBand = async (id: string) => { const b = await (await db()).get('baende', id); return b && ergaenze(b) }
 export const speichereBand = async (b: Band) => { await (await db()).put('baende', b) }
 export const holeFotos = async (bandId: string) => (await db()).getAllFromIndex('fotos', 'band', bandId)
 export const speichereFoto = async (f: Foto) => { await (await db()).put('fotos', f) }

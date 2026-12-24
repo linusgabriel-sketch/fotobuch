@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { AKTUELLES_DESIGN, designVon } from '../src/buch/design'
 import { FORMATE } from '../src/konfig/formate'
 import { dpiStufe, effektiveDpi, quellbereich } from '../src/logik/dpi'
 import { gruppen, ortsvorschlaege, sortiert, ueberschriftenJeFoto } from '../src/logik/fotos'
 import { ampel, begrenze, rahmen, seitenzahlGueltig, vorschlagSeiten } from '../src/logik/seitenzahl'
-import { exifZeit, zeitraumText } from '../src/logik/zeit'
-import { rueckentext } from '../src/buch/seite'
+import { exifZeit, zeitraumImBuch, zeitraumText } from '../src/logik/zeit'
+import { bandfarben, ausHex, ausHsl, abdunkeln, kontrastZuWeiss, noetigesSchwarz } from '../src/logik/farbe'
+import { titelText } from '../src/buch/seite'
 import { MITTE } from '../src/modell/typen'
 import { band, foto, urlaub } from './hilfen'
 
@@ -79,8 +79,31 @@ describe('dpi', () => {
   })
 })
 
-it('Rückentext nach festem Muster, Jahr nicht doppelt', () => {
-  const d = designVon(AKTUELLES_DESIGN)
-  expect(rueckentext(band(), d)).toBe('Band 3 · Portugal 2026')
-  expect(rueckentext(band({ titel: 'Portugal 2026' }), d)).toBe('Band 3 · Portugal 2026')
+it('Titel und Jahr, Jahr nicht doppelt; Zeitraum im Buch ohne Jahr', () => {
+  expect(titelText(band())).toBe('Portugal 2026')
+  expect(titelText(band({ titel: 'Portugal 2026' }))).toBe('Portugal 2026')
+  expect(zeitraumImBuch('2026-06-03', '2026-06-07', [])).toBe('3. bis 7. Juni')
+  expect(zeitraumImBuch('2026-12-30', '2027-01-02', [])).toBe('30. Dezember 2026 bis 2. Januar 2027')
+})
+
+describe('Farben', () => {
+  const pixel = (...hex: string[]) => hex.flatMap((h) => Array.from({ length: 100 }, () => [...ausHex(h), 255])).flat()
+  it('drei verschiedene satte Farben, auf denen weiße Schrift lesbar ist', () => {
+    for (const p of [pixel('#ffd23c', '#19a0b4', '#e0e0e0'), pixel('#888888', '#f4f4f4'), pixel('#ffffff'), pixel('#c23a2a', '#c83c2c', '#88b0ff')]) {
+      const f = bandfarben(p)
+      expect(new Set(f).size).toBe(3)
+      for (const x of f) {
+        expect(kontrastZuWeiss(ausHex(x))).toBeGreaterThanOrEqual(4.5)
+        const c = ausHex(x); expect(Math.max(...c) - Math.min(...c)).toBeGreaterThan(60)
+      }
+    }
+  })
+  it('Abdunkeln nur so weit wie nötig', () => {
+    expect(abdunkeln('#006b7a')).toBe('#006b7a')
+    expect(kontrastZuWeiss(ausHex(abdunkeln(ausHsl(50, 1, 0.5))))).toBeCloseTo(4.5, 0)
+    expect(noetigesSchwarz([30, 60, 90], 3)).toBe(0)
+    const a = noetigesSchwarz([255, 255, 255], 3)
+    expect(kontrastZuWeiss([255 * (1 - a), 255 * (1 - a), 255 * (1 - a)])).toBeGreaterThanOrEqual(3)
+    expect(a).toBeLessThan(0.5)
+  })
 })

@@ -1,73 +1,57 @@
 /**
  * Beschreibung eines Buchdesigns. Alles hier sind reine Daten, damit ein Design
- * eingefroren werden kann und alte Bände für immer gleich aussehen.
+ * eingefroren werden kann und alte Bände für immer gleich aussehen. Maße in mm.
  */
-export type Gewicht = 'normal' | 'fett'
+export type Schriftart = 'titel' | 'text'
 
 export interface Textstil {
-  /** Schriftgröße in pt */
-  pt: number
-  /** Zeilenhöhe als Vielfaches der Schriftgröße */
+  schrift: Schriftart
+  /** Schriftgröße in mm */
+  mm: number
+  gewicht: number
+  /** Zeilenabstand als Vielfaches der Größe */
   zeile: number
-  gewicht: Gewicht
-  farbe: string
 }
 
-/** Bildformat: fest quer, fest hoch, quadratisch oder das des Fotos selbst */
-export type BildArt = 'quer' | 'hoch' | 'quadrat' | 'eigen'
-export type Knoten = { foto: BildArt } | { zeile: Knoten[] } | { spalte: Knoten[] }
+/** Teilt eine Fläche. Die Anteile sind mm auf A4 Hoch, andere Formate teilen im selben Verhältnis. */
+export type Knoten = 'foto' | { zeile: Knoten[]; anteile: number[] } | { spalte: Knoten[]; anteile: number[] }
 
 export interface Vorlage {
   id: string
   name: string
   fotos: number
-  /** randlos = bis in die Zugabe, satz = innerhalb der Seitenränder */
-  flaeche: 'randlos' | 'satz'
-  varianten: Knoten[]
-  /** seite = nur Text, feld = Textfeld neben oder unter dem Foto */
-  text?: 'seite' | 'feld'
-}
-
-export type FeldName = 'titel' | 'untertitel' | 'band' | 'jahr' | 'zeitraum' | 'text'
-
-export interface Stapelteil {
-  foto?: BildArt
-  feld?: FeldName
-  stil?: string
-  /** Abstand zum Teil davor in mm */
-  abstand?: number
-}
-
-/** Titel, Kapitelanfang, Schluss, Cover: untereinander gesetzte Teile */
-export interface Stapelvorlage {
-  grund: string
-  /** Rand in mm rundum; "satz" = normale Seitenränder */
-  rand: number | 'satz'
-  waagrecht: 'links' | 'mitte'
-  senkrecht: 'oben' | 'mitte' | 'unten'
-  teile: Stapelteil[]
+  /** Aufteilung für hohe und quadratische Seiten und für breite Seiten */
+  hoch: Knoten
+  quer: Knoten
+  /** unten = Beschriftung im Streifen, oben = großer Text über dem Foto */
+  text?: 'unten' | 'oben'
 }
 
 export interface BuchDesign {
   version: number
   name: string
-  schrift: { familie: string; satz: string; gewicht: Record<Gewicht, number> }
-  farben: { papier: string; platzhalter: string }
-  /** Seitenränder ab Endmaß in mm */
-  raender: { aussen: number; falz: number; oben: number; unten: number }
-  abstaende: { bilder: number; beschriftung: number; ueberschrift: number; textfeld: number; absatz: number }
-  bildformate: { quer: number; hoch: number; quadrat: number }
-  /** Grenzen für das Bildformat "eigen" im Textfeld-Layout */
-  textfeldAnteil: number
-  beschriftungMaxZeilen: number
-  stile: Record<string, Textstil>
+  schriftsatz: string
+  schriften: Record<Schriftart, { familie: string; versalhoehe: number }>
+  farben: { grund: string; schrift: string; platzhalter: string; band: string }
+  /** Schwarze Fuge zwischen Fotos */
+  fuge: number
+  /** Texte: Abstand zum Rand und zum Falz */
+  textrand: number
+  /** Lange Namen: höchstens so weit verkleinern, danach zwei Zeilen */
+  kleinster: number
+  stile: Record<'titelVorne' | 'urlaub' | 'bandHinten' | 'gross' | 'route' | 'saetze' | 'zeitraum' | 'kurz' | 'ort' | 'rueckenBand' | 'rueckenTitel' | 'seite1Titel' | 'seite1Jahr', Textstil>
+  /** Höhe des Streifens unter dem Foto bei 1, 2 und 3 Zeilen */
+  streifen: number[]
+  gross: { luft: number; maxZeichen: number; maxZeilen: number }
+  banner: { seite: number; oben: number; unten: number }
+  auftakt: { fotoHoehe: number; oben: number; abstand: number }
+  seite1: { rand: number; abstand: number }
+  cover: {
+    vorne: { links: number; oben: number }
+    hinten: { links: number; unten: number; abstand: number; sperrzone: number }
+    ruecken: { anteil: number; max: number; rand: number }
+    /** Verlauf hinter dem Titel: Mindestkontrast und Länge des Auslaufs */
+    verlauf: { kontrast: number; auslauf: number }
+  }
   vorlagen: Vorlage[]
-  kapitel: Stapelvorlage
-  titelseite: Stapelvorlage
-  schlussseite: Stapelvorlage
-  coverVorne: Stapelvorlage
-  coverHinten: Stapelvorlage
-  /** Muster für den Rückentext, für alle Bände gleich */
-  rueckentext: string
-  bandText: string
 }

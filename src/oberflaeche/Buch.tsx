@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { gestalteSeite, lageVon, vorlageVon, type Hinweis, type Seitenbild } from '../buch/seite'
 import { LEER } from '../logik/autolayout'
-import { fuegeTextseiteEin, loescheSeite, schiebe, setzeAusschnitt, setzeHand, setzeText, tausche, wechsleVorlage } from '../logik/bearbeiten'
+import { loescheSeite, schiebe, setzeAusschnitt, setzeHand, tausche, wechsleVorlage } from '../logik/bearbeiten'
 import type { Seite } from '../modell/typen'
 import { useBand } from './BandKontext'
 import { Dialog, Feld, frage, Knopf, melde, SeitenCanvas, Text, useGroesse } from './bausteine'
@@ -11,7 +11,7 @@ import { DpiMarke, Zuschnitt } from './Zuschnitt'
 export const paare = (n: number): [number | null, number | null][] =>
   Array.from({ length: Math.floor(n / 2) + 1 }, (_, i) => [i ? i * 2 : null, i * 2 + 1 <= n ? i * 2 + 1 : null])
 
-const MELDUNG: Record<Hinweis['art'], string> = { 'text-zu-lang': 'Text zu lang', 'ohne-platz': 'Text wird nicht gezeigt', 'leerer-platz': 'Leerer Bildplatz' }
+const MELDUNG: Record<Hinweis['art'], string> = { 'text-zu-lang': 'Text zu lang', 'ohne-platz': 'Text wird nicht gezeigt', 'ohne-text': 'Text fehlt', 'leerer-platz': 'Leerer Bildplatz' }
 
 export function Buch({ sprung }: { sprung: { seiteId: string; fotoId?: string } | null }) {
   const { band, gewaehlt, fotoVon, kontext, ordneNeu, bearbeite, zurueck, kannZurueck, format } = useBand()
@@ -109,23 +109,22 @@ export function Buch({ sprung }: { sprung: { seiteId: string; fotoId?: string } 
             ) : seite ? (
               <>
                 {seite.art === 'inhalt' && vorlageVon(kontext.design, seite.vorlageId)?.text && <Knopf art="haupt" onClick={() => setTextId(seite.id)}>Text schreiben</Knopf>}
-                {seite.urlaubId && <Knopf onClick={() => { const e = fuegeTextseiteEin(u, buch, seite.id); if (bearbeite(e) && e.neu) { const i = e.seiten.findIndex((s) => s.id === e.neu); setPaar(Math.floor((i + 1) / 2)); setSeiteId(e.neu); setTextId(e.neu) } }}>Textseite danach</Knopf>}
                 {seite.art === 'inhalt' && <Knopf art="gefahr" onClick={() => { if (bearbeite(loescheSeite(u, buch, seite.id))) setSeiteId(null) }}>Seite löschen</Knopf>}
                 {seite.hand && seite.art === 'inhalt' && <Knopf onClick={() => { bearbeite(setzeHand(buch, seite.id, false)); melde('Diese Seite wird beim nächsten Anordnen wieder automatisch gestaltet.') }}>Wieder automatisch</Knopf>}
-                {seite.art !== 'inhalt' && <span className="leise">Seite {nummer} hat eine feste Vorlage. {seite.art === 'schluss' ? 'Den Schlusstext findest du unter „Cover“.' : seite.art === 'titel' ? 'Titel und Untertitel änderst du unter „Angaben“.' : 'Name und Zeitraum änderst du unter „Gliedern“.'}</span>}
+                {seite.art !== 'inhalt' && <span className="leise">Seite {nummer} hat eine feste Vorlage. {seite.art === 'schluss' ? 'Sie bleibt schwarz und ohne Text.' : seite.art === 'titel' ? 'Titel und Jahr änderst du unter „Angaben“.' : 'Name und Zeitraum änderst du unter „Gliedern“.'}</span>}
               </>
             ) : <span className="leise">Tippe eine Seite oder ein Foto an, um etwas zu ändern.</span>}
         </div>
         {!tauschVon && !fotoId && seite?.art === 'inhalt' && (
           <div className="reihe" role="group" aria-label="Vorlage">
-            {kontext.design.vorlagen.map((v) => <Knopf key={v.id} art={v.id === seite.vorlageId ? 'an' : ''} onClick={() => { if (v.id !== seite.vorlageId) bearbeite(wechsleVorlage(u, buch, seite.id, v.id)) }}>{v.name}</Knopf>)}
+            {kontext.design.vorlagen.map((v) => <Knopf key={v.id} art={v.id === seite.vorlageId ? 'an' : ''} onClick={() => { if (v.id !== seite.vorlageId && bearbeite(wechsleVorlage(u, buch, seite.id, v.id)) && v.text && !fotoVon.get(seite.plaetze[0]?.fotoId ?? '')?.beschriftung.trim()) setTextId(seite.id) }}>{v.name}</Knopf>)}
           </div>
         )}
       </div>
       </div>
       <Film paar={p} setPaar={(n) => { setPaar(n); if (!tauschVon) { setSeiteId(null); setFotoId(null) } }} bilder={bilder} buch={buch} />
       {schnitt && fotoEl?.art === 'foto' && fotoVon.get(fotoId!) && (
-        <Zuschnitt foto={fotoVon.get(fotoId!)!} mm={fotoEl.r} start={fotoEl.ausschnitt} zu={() => setSchnitt(false)} fertig={(a) => bearbeite(setzeAusschnitt(buch, fotoId!, a))} />
+        <Zuschnitt foto={fotoVon.get(fotoId!)!} mm={fotoEl.r} bild={bilder[buch.indexOf(fotoSeite!)]} start={fotoEl.ausschnitt} zu={() => setSchnitt(false)} fertig={(a) => bearbeite(setzeAusschnitt(buch, fotoId!, a))} />
       )}
       {textId && <TextDialog id={textId} zu={() => setTextId(null)} />}
     </>
@@ -180,19 +179,23 @@ function Film({ paar, setPaar, bilder, buch }: { paar: number; setPaar: (n: numb
   )
 }
 
+/** Text zum Foto einer Seite, mit der fertigen Seite daneben */
 function TextDialog({ id, zu }: { id: string; zu: () => void }) {
-  const { band, kontext, aendere } = useBand()
+  const { band, kontext, fotoVon, aendereFotos } = useBand()
   const i = band.buch?.findIndex((s) => s.id === id) ?? -1
   const seite = band.buch?.[i]
   const bild = useMemo(() => (seite ? gestalteSeite(kontext, seite, i + 1) : null), [kontext, seite, i])
+  const foto = fotoVon.get(seite?.plaetze[0]?.fotoId ?? '')
   if (!seite || !bild) return null
-  const zuLang = bild.hinweise.some((h) => h.art === 'text-zu-lang' && h.feld === 'text')
+  const gross = vorlageVon(kontext.design, seite.vorlageId)?.text === 'oben'
+  const max = kontext.design.gross.maxZeichen
   return (
     <Dialog titel={`Text auf Seite ${i + 1}`} zu={zu} gross>
       <div className="zweispaltig">
         <div className="stapel">
-          <Feld name="Text"><Text mehrzeilig={9} autoFocus wert={seite.text} aendere={(t) => aendere((b) => ({ buch: setzeText(b.buch!, id, t).seiten }))} /></Feld>
-          {zuLang && <p className="hinweis rot">Der Text ist zu lang für diese Seite. Kürze ihn oder verteile ihn auf eine weitere Textseite.</p>}
+          {foto ? <Feld name={gross ? `Kurzer Satz (${foto.beschriftung.trim().length} von ${max} Zeichen)` : 'Text unter dem Foto'}><Text mehrzeilig={4} autoFocus wert={foto.beschriftung} aendere={(beschriftung) => aendereFotos([foto.id], { beschriftung })} /></Feld>
+            : <p className="hinweis warn">Lege zuerst ein Foto auf diese Seite.</p>}
+          {bild.hinweise.some((h) => h.art === 'text-zu-lang' && h.feld !== 'ort') && <p className="hinweis rot">{gross ? `Als großer Text sind höchstens ${max} Zeichen möglich.` : 'Unter dem Foto ist Platz für höchstens drei Zeilen.'}</p>}
           <Knopf art="haupt" onClick={zu}>Fertig</Knopf>
         </div>
         <div className="seite" style={{ width: 260, height: (260 * bild.hoehe) / bild.breite, margin: '0 auto' }}><SeitenCanvas bild={bild} breite={260} art="vorschauen" /></div>

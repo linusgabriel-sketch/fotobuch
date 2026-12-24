@@ -8,7 +8,7 @@ const neu = async (b, vorher) => {
   p.on('pageerror', (e) => console.log('SEITENFEHLER', e.message))
   if (vorher) await p.addInitScript(vorher)
   await p.goto(URL)
-  await p.getByRole('button', { name: 'Zum Regal' }).click(); await p.getByRole('button', { name: 'Trotzdem hier weiter' }).click()
+  await p.getByRole('button', { name: 'Zu unserem Regal' }).click(); await p.getByRole('button', { name: 'Trotzdem hier weiter' }).click()
   return { c, p, k: (n, o = {}) => p.getByRole('button', { name: n, ...o }) }
 }
 const testseiten = async (p, k) => { await k('Menü').click(); await k('Testseiten exportieren').click(); await k('Testseiten erstellen').click() }

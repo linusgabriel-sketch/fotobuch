@@ -5,8 +5,8 @@ const b = await chromium.launch()
 for (const g of [180, 192, 512]) {
   const p = await b.newPage({ viewport: { width: g, height: g } })
   const s = g / 100
-  const r = (x, y, w, h, f) => `<rect x="${x * s}" y="${y * s}" width="${w * s}" height="${h * s}" rx="${s}" fill="${f}"/>`
-  await p.setContent(`<body style="margin:0"><svg width="${g}" height="${g}"><rect width="100%" height="100%" fill="#eceae5"/>${r(22, 24, 13, 50, '#3c5a6b')}${r(37, 24, 13, 50, '#3c5a6b')}${r(52, 24, 13, 50, '#3c5a6b')}${r(67, 24, 13, 50, '#c9c6bf')}${r(16, 74, 70, 3, '#22252a')}</svg>`)
+  const r = (x, y, w, h, f) => `<rect x="${x * s}" y="${y * s}" width="${w * s}" height="${h * s}" fill="${f}"/>`
+  await p.setContent(`<body style="margin:0"><svg width="${g}" height="${g}"><rect width="100%" height="100%" fill="#000"/>${r(20, 22, 14, 52, '#c2185b')}${r(35, 22, 14, 52, '#1d4fd7')}${r(50, 22, 14, 52, '#006b7a')}${r(65, 22, 14, 52, '#e07a1f')}${r(14, 74, 72, 4, '#2a2a2e')}</svg>`)
   await p.screenshot({ path: `public/icon-${g}.png` })
 }
 await b.close()

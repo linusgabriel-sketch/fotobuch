@@ -16,7 +16,7 @@ export function Beschriften({ zumBuch }: { zumBuch: (seiteId: string, fotoId: st
   if (!hier || !bild) return <p className="leise">Ordne zuerst deine Fotos im Buch an. Danach kannst du sie hier der Reihe nach beschriften.</p>
   const foto = fotoVon.get(hier.fotoId)!
   const geh = (n: number) => { if (folge[n]) aendere({ beschriftenFotoId: folge[n].fotoId }, true) }
-  const hinweis = bild.hinweise.find((h) => 'feld' in h && h.feld === 'beschriftung' && h.fotoId === foto.id)
+  const hinweis = bild.hinweise.find((h) => 'feld' in h && (h.feld === 'beschriftung' || h.feld === 'gross') && h.fotoId === foto.id)
   const fertig = folge.filter((x) => fotoVon.get(x.fotoId)!.beschriftung.trim()).length
   const b = 250
   return (
@@ -27,10 +27,11 @@ export function Beschriften({ zumBuch }: { zumBuch: (seiteId: string, fotoId: st
           <div className="zoombild" style={{ height: '32vh', background: 'var(--flaeche-ruhig)' }}><Bild id={foto.id} art="vorschauen" /></div>
           <p className="leise klein">Seite {hier.nummer}{foto.aufnahme ? ` · ${zeitText(foto.aufnahme)}` : ''}</p>
           <Feld name="Beschriftung (optional)"><Text mehrzeilig={3} wert={foto.beschriftung} aendere={(beschriftung) => aendereFotos([foto.id], { beschriftung })} /></Feld>
-          {hinweis?.art === 'text-zu-lang' && <p className="hinweis rot">Der Text ist zu lang für den Platz unter dem Foto. Kürze ihn, oder nimm im Buch die Vorlage „Foto und Text“.</p>}
+          {hinweis?.art === 'text-zu-lang' && hinweis.feld === 'gross' && <p className="hinweis rot">Als großer Text sind höchstens 60 Zeichen möglich. Kürze ihn, oder nimm im Buch die Vorlage „Text unten“.</p>}
+          {hinweis?.art === 'text-zu-lang' && hinweis.feld !== 'gross' && <p className="hinweis rot">Der Text ist zu lang. Unter dem Foto ist Platz für höchstens drei Zeilen.</p>}
           {hinweis?.art === 'ohne-platz' && (
-            <div className="hinweis warn stapel"><span>Dieses Foto ist randlos, die Beschriftung hat dort keinen Platz.</span>
-              <Knopf onClick={() => bearbeite(wechsleVorlage({ design: kontext.design, format }, buch, hier.seite.id, 'einzel'))}>Vorlage „Mit Rand“ nehmen</Knopf></div>
+            <div className="hinweis warn stapel"><span>Text steht nur unter einem Foto, das eine eigene Seite hat. Die anderen Fotos dieser Seite rücken dann weiter.</span>
+              <Knopf onClick={() => bearbeite(wechsleVorlage({ design: kontext.design, format }, buch, hier.seite.id, 'unten', foto.id))}>Eigene Seite mit Text</Knopf></div>
           )}
           <div className="reihe">
             <Knopf disabled={i === 0} onClick={() => geh(i - 1)}>Zurück</Knopf>

@@ -1,32 +1,39 @@
 /* Thema der App-Oberfläche. Einzige Stelle für Farben, Schrift, Abstände und Ecken.
    Das Aussehen des Buchs steht getrennt davon in src/buch/design. */
+@font-face { font-family: 'App Unbounded'; font-weight: 500; src: url('../buch/schriften/v1/unbounded-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'App Unbounded'; font-weight: 700 800; src: url('../buch/schriften/v1/unbounded-latin-800-normal.woff2') format('woff2'); }
+@font-face { font-family: 'App Unbounded'; font-weight: 500; src: url('../buch/schriften/v1/unbounded-latin-ext-500-normal.woff2') format('woff2'); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+@font-face { font-family: 'App Unbounded'; font-weight: 700 800; src: url('../buch/schriften/v1/unbounded-latin-ext-800-normal.woff2') format('woff2'); unicode-range: U+0100-02AF, U+1E00-1EFF; }
 :root {
   --schrift: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* nur für Überschriften und Buchrücken */
+  --schrift-titel: 'App Unbounded', -apple-system, system-ui, sans-serif;
   --text-klein: 14px;
   --text-normal: 17px;
   --text-gross: 22px;
   --text-titel: 30px;
   --fett: 600;
 
-  --grund: #f6f6f7;
-  --flaeche: #ffffff;
-  --flaeche-ruhig: #ecedef;
-  --tinte: #1d2025;
-  --leise: #5d636c;
-  --linie: #d9dbdf;
-  --akzent: #2b5b75;
-  --akzent-ruhig: #e3edf2;
-  --auf-akzent: #ffffff;
-  --gut: #23754a;
-  --gut-ruhig: #e2f2e9;
-  --warn: #8a5a00;
-  --warn-ruhig: #fdf0d2;
-  --fehler: #b3261e;
-  --fehler-ruhig: #fbe6e4;
-  --bildgrund: #26292e;
+  --grund: #000000;
+  --flaeche: #000000;
+  --flaeche-ruhig: #1a1b1f;
+  --tinte: #ffffff;
+  --leise: #a9adb5;
+  --linie: #3a3c42;
+  --akzent: #ffffff;
+  --akzent-ruhig: #26282d;
+  --auf-akzent: #000000;
+  --gut: #5fd598;
+  --gut-ruhig: #0f2a1d;
+  --warn: #ffc658;
+  --warn-ruhig: #30240a;
+  --fehler: #ff8a80;
+  --fehler-ruhig: #3a1512;
+  --dialog: #141518;
+  --bildgrund: #000000;
   --auf-bild: #ffffff;
-  --schleier: rgb(20 22 26 / 45%);
-  --regalbrett: #b9b3a7;
+  --schleier: rgb(0 0 0 / 72%);
+  --regalbrett: #2a2a2e;
 
   --a1: 4px;
   --a2: 8px;
@@ -35,11 +42,11 @@
   --a5: 24px;
   --a6: 36px;
   --tipp: 48px;
-  --ecke: 10px;
-  --ecke-klein: 5px;
-  --schatten: 0 2px 10px rgb(20 22 26 / 14%);
+  --ecke: 8px;
+  --ecke-klein: 3px;
+  --schatten: none;
   --spalte: 720px;
-  --miniatur: 116px;
-  --ruecken-breite: 62px;
-  --ruecken-mm: 1.05px;
+  --miniatur: 150px;
+  --ruecken-breite: 72px;
+  --ruecken-mm: 1.6px;
 }

@@ -31,7 +31,7 @@ export function BandSeite({ reiter, setReiter, zurueck }: { reiter: Reiter; setR
     <div className="schirm">
       <header className="kopf">
         <Knopf art="blank" onClick={zurueck}>‹ Regal</Knopf>
-        <h1>Band {band.nummer} · {band.titel}</h1>
+        <h1>Band {band.nummer}&ensp;{band.titel}</h1>
         <Knopf onClick={() => setAngaben(true)}>Angaben</Knopf>
       </header>
       <nav className="reiter">{REITER.map(([k, n]) => <button type="button" key={k} className={k === reiter ? 'an' : ''} aria-current={k === reiter ? 'page' : undefined} onClick={() => { setSprung(null); setReiter(k) }}>{n}</button>)}</nav>
@@ -81,7 +81,6 @@ function Angaben({ zu, geloescht }: { zu: () => void; geloescht: () => void }) {
   return (
     <Dialog titel="Angaben zum Band" zu={zu}>
       <Feld name="Titel"><Text wert={band.titel} aendere={(titel) => aendere({ titel })} /></Feld>
-      <Feld name="Untertitel"><Text wert={band.untertitel} aendere={(untertitel) => aendere({ untertitel })} /></Feld>
       <div className="reihe">
         <div style={{ flex: 1 }}><Feld name="Bandnummer"><Text wert={String(band.nummer)} aendere={(s) => { const n = zahl(s); if (n) aendere({ nummer: n }) }} /></Feld></div>
         <div style={{ flex: 1 }}><Feld name="Jahr"><Text wert={String(jahrVon(band))} aendere={(s) => { if (/^\d{4}$/.test(s)) aendere({ jahr: Number(s) }); else if (!s) aendere({ jahr: null }) }} /></Feld></div>

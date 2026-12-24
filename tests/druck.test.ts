@@ -9,7 +9,7 @@ import { exifBlock } from '../src/export/exif'
 import { JpegSchreiber } from '../src/export/jpeg'
 import { exportMasse } from '../src/export/masse'
 import { baueZip, crc32, leseZip } from '../src/export/zip'
-import { DRUCK, FORMATE } from '../src/konfig/formate'
+import { DRUCK, FORMATE, rueckenbreite } from '../src/konfig/formate'
 import { preisCent, preisText } from '../src/logik/preis'
 
 describe('Exportmaße', () => {
@@ -26,6 +26,33 @@ describe('Exportmaße', () => {
       expect(m.breite / 2).toBe(m.teilBreite)
       expect(m.teilBreite * m.hoehe).toBeLessThan(16_777_216)
     }
+  })
+})
+
+describe('Cover', () => {
+  it('Rückenbreite und Gesamtbild wie am dm-Editor gemessen', () => {
+    for (const [n, r, b] of [[24, 7.1, 473.1], [50, 8.9, 474.9], [100, 12.3, 478.3], [152, 15.8, 481.8]]) {
+      expect(rueckenbreite(n, FORMATE.a4hoch)).toBe(r)
+      const [d] = dm.planeCover(r)
+      const m = exportMasse(FORMATE.a4hoch, d)
+      expect(Math.abs(m.breite - (b * 300) / 25.4)).toBeLessThanOrEqual(1)
+      expect(m.hoehe).toBe(3602)
+      expect(m.dpi).toBe(300)
+      expect(m.breite * m.hoehe).toBeLessThan(25e6)
+      expect(m.teilBreite * m.hoehe).toBeLessThan(16_777_216)
+    }
+  })
+  it('über 25 Megapixel sinkt die Auflösung leicht', () => {
+    const gross = { ...FORMATE.a4hoch, buch: { breite: 300, hoehe: 300 } }
+    const m = exportMasse(gross, dm.planeCover(10)[0])
+    expect(m.breite * m.hoehe).toBeLessThan(25e6)
+    expect(m.breite * m.hoehe).toBeGreaterThan(24e6)
+  })
+  it('Bestellhilfe: erst Seitenzahl, dann Cover, Platzhalter löschen, Innenseiten', () => {
+    const t = dm.bestellhilfe({ format: FORMATE.a4hoch, seitenzahl: 50, rueckenMm: 8.9, dateien: 26 }).schritte.map((s) => s.titel)
+    const i = ['Zuerst die Seitenzahl einstellen', 'Cover einsetzen', 'Platzhalter „Dein Buchtitel“ löschen', 'Ein Bild pro Doppelseite'].map((x) => t.indexOf(x))
+    expect(i[0]).toBeGreaterThanOrEqual(0)
+    expect(i).toEqual([...i].sort((a, b) => a - b))
   })
 })
 

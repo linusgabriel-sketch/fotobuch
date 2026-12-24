@@ -24,10 +24,10 @@ export function pruefe(k: Buchkontext): Befund[] {
   const undatiert = [...k.fotos.values()].filter((f) => f.entscheidung === 'ja' && !f.aufnahme)
   if (undatiert.length) aus.push({ stufe: 'gelb', titel: `${undatiert.length === 1 ? '1 gewähltes Foto' : `${undatiert.length} gewählte Fotos`} ohne Datum`, text: 'Sie stehen am Ende ihres Urlaubs, bis du ein Datum setzt.', ziel: { zu: 'fotos' } })
 
-  const leere = buch.map((s, i) => ({ s, i })).filter(({ s }) => (s.vorlageId === LEER || (s.vorlageId === 'text' && !s.text.trim())))
+  const leere = buch.map((s, i) => ({ s, i })).filter(({ s }) => s.vorlageId === LEER)
   if (leere.length) aus.push({
     stufe: 'gelb', titel: leere.length === 1 ? `Seite ${leere[0].i + 1} ist leer` : `${leere.length} leere Seiten`,
-    text: leere.length === 1 ? 'Wähle dort eine Vorlage oder lass sie bewusst frei.' : `Seite ${leere.map((x) => x.i + 1).join(', ')}`,
+    text: leere.length === 1 ? 'Sie wird ganz schwarz gedruckt. Mehr Fotos oder weniger Seiten helfen.' : `Seite ${leere.map((x) => x.i + 1).join(', ')}. Sie werden ganz schwarz gedruckt. Mehr Fotos oder weniger Seiten helfen.`,
     ziel: { zu: 'seite', seiteId: leere[0].s.id },
   })
 
@@ -45,13 +45,8 @@ export function pruefe(k: Buchkontext): Befund[] {
     const rechts = lageVon(i + 1) === 'links' ? falz : rand
     if (ausserhalb(bild, links, rechts, rand)) aus.push({ stufe: 'rot', titel: `Seite ${i + 1}: Text zu nah am Rand`, text: 'Kürze den Text oder nimm eine andere Vorlage.', ziel: { zu: 'seite', seiteId: s.id } })
   })
-  for (const seite of ['vorne', 'hinten'] as const) {
-    const bild = gestalteCover(k, seite)
-    const name = seite === 'vorne' ? 'Cover vorne' : 'Cover hinten'
-    aus.push(...bildBefunde(bild, name, () => ({ zu: 'cover' })))
-    const r = DRUCK.einzelseiteAbstandMm
-    if (ausserhalb(bild, r, r, r)) aus.push({ stufe: 'rot', titel: `${name}: Text zu nah am Rand`, text: 'Kürze den Text.', ziel: { zu: 'cover' } })
-  }
+  if (!band.cover.foto.fotoId) aus.push({ stufe: 'rot', titel: 'Cover ohne Foto', text: 'Wähle ein Titelfoto.', ziel: { zu: 'cover' } })
+  aus.push(...bildBefunde(gestalteCover(k), 'Cover', () => ({ zu: 'cover' })).filter((b) => !b.titel.includes('leerer Bildplatz')))
   return aus.sort((a, b) => Number(b.stufe === 'rot') - Number(a.stufe === 'rot'))
 }
 
@@ -71,11 +66,14 @@ function bildBefunde(bild: Seitenbild, ort: string, ziel: (fotoId?: string) => Z
       ziel: ziel(e.fotoId!),
     })
   }
-  const FELD = { text: 'Text', titel: 'Titel', beschriftung: 'Beschriftung', ueberschrift: 'Überschrift' }
+  const FELD = { titel: 'Titel', urlaub: 'Name des Urlaubs', beschriftung: 'Text', gross: 'Großer Text', ort: 'Ortsname', route: 'Route' }
+  const RAT = { titel: 'Kürze ihn.', urlaub: 'Kürze ihn.', beschriftung: 'Mehr als drei Zeilen sind nicht möglich.', gross: 'Erlaubt sind höchstens 60 Zeichen.', ort: 'Kürze ihn.', route: 'Nimm weniger oder kürzere Zeilen.' }
   for (const h of bild.hinweise) {
-    if (h.art === 'leerer-platz') aus.push({ stufe: 'rot', titel: `${ort}: leerer Bildplatz`, text: 'Tausche ein Foto hinein oder ändere die Vorlage.', ziel: ziel() })
-    else if (h.art === 'text-zu-lang') aus.push({ stufe: 'rot', titel: `${ort}: ${FELD[h.feld]} zu lang`, text: 'Der Text passt nicht in sein Feld. Bitte kürzen.', ziel: h.feld === 'beschriftung' ? { zu: 'beschriften', fotoId: h.fotoId! } : ziel(h.fotoId) })
-    else aus.push({ stufe: 'rot', titel: `${ort}: ${FELD[h.feld]} wird nicht gezeigt`, text: 'Diese Vorlage hat dafür keinen Platz. Nimm zum Beispiel „Mit Rand“.', ziel: ziel(h.fotoId) })
+    if (h.art === 'leerer-platz') aus.push({ stufe: 'rot', titel: `${ort}: leerer Bildplatz`, text: 'Wähle mehr Fotos für diesen Urlaub, tausche eins hinein oder ändere die Vorlage.', ziel: ziel() })
+    else if (h.art === 'ohne-text') aus.push({ stufe: 'gelb', titel: `${ort}: Text fehlt`, text: 'Die Vorlage hat Platz für einen Text. Ohne Text füllt das Foto die ganze Seite.', ziel: ziel() })
+    else if (h.art === 'text-zu-lang') aus.push({ stufe: 'rot', titel: `${ort}: ${FELD[h.feld]} zu lang`, text: RAT[h.feld], ziel: h.fotoId && h.feld === 'beschriftung' ? { zu: 'beschriften', fotoId: h.fotoId } : ziel(h.fotoId) })
+    else if (h.feld === 'ort') aus.push({ stufe: 'rot', titel: `${ort}: Ortsname wird nicht gezeigt`, text: 'Auf dieser Doppelseite ist kein Platz für das Banner. Nimm eine andere Vorlage oder ordne neu an.', ziel: ziel() })
+    else aus.push({ stufe: 'rot', titel: `${ort}: Beschriftung wird nicht gezeigt`, text: 'Nimm für dieses Foto die Vorlage „Text unten“.', ziel: { zu: 'beschriften', fotoId: h.fotoId! } })
   }
   return aus
 }

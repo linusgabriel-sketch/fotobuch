@@ -4,7 +4,7 @@ import type { Format } from '../konfig/formate'
 export interface Ausgabedatei {
   name: string
   /** Seitennummern von links nach rechts oder das Cover */
-  inhalt: { art: 'seiten'; seiten: number[] } | { art: 'cover'; seite: 'vorne' | 'hinten' }
+  inhalt: { art: 'seiten'; seiten: number[] } | { art: 'cover'; rueckenMm: number }
   ordner: string
 }
 
@@ -15,6 +15,7 @@ export interface Druckanbieter {
   id: string
   name: string
   planeInnenseiten(seitenzahl: number): Ausgabedatei[]
-  planeCover(): Ausgabedatei[]
-  bestellhilfe(a: { format: Format; seitenzahl: number; rueckentext: string; dateien: number }): { angaben: [string, string][]; schritte: Bestellpunkt[] }
+  /** Rückseite, Buchrücken und Vorderseite in einem Bild */
+  planeCover(rueckenMm: number): Ausgabedatei[]
+  bestellhilfe(a: { format: Format; seitenzahl: number; rueckenMm: number; dateien: number }): { angaben: [string, string][]; schritte: Bestellpunkt[] }
 }

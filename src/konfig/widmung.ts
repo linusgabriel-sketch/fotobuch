@@ -1,13 +1,14 @@
 /**
- * Die Widmung beim ersten Start. Hier den eigenen Text eintragen.
+ * Die Widmung beim ersten Start.
  * Die Seite ist öffentlich erreichbar: bitte keine vollen Namen.
  */
 export const WIDMUNG = {
-  titel: 'Für dich',
+  anrede: 'Liebe Emmi,',
   absaetze: [
-    '[Platzhalter: Hier steht deine Widmung.]',
-    'Für jede Reise ein Band. Der erste Platz im Regal wartet schon.',
+    'ich liebe es so sehr mit dir um die Welt zu reisen und neue Länder zu entdecken.',
+    'Um diese ganzen Erinnerungen auch noch unseren Enkeln zeigen zu können habe ich mir etwas überlegt.',
   ],
-  gruss: '[Platzhalter: dein Gruß]',
-  knopf: 'Zum Regal',
+  wunsch: 'Frohe Weihnachten!',
+  gruss: 'Ich liebe dich!',
+  knopf: 'Zu unserem Regal',
 }

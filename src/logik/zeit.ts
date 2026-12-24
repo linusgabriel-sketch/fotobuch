@@ -34,3 +34,10 @@ export function exifZeit(wert: unknown): string | null {
 
 /** Sekunden seit 1970, als wäre die Ortszeit UTC. Nur für Abstände. */
 export const sekunden = (iso: string) => Date.parse(iso + 'Z') / 1000
+
+/** Für den Innenteil: "3. bis 7. Juni". Das Jahr steht nur dabei, wenn der Zeitraum über Silvester geht. */
+export function zeitraumImBuch(von: string | null, bis: string | null, aufnahmen: string[]): string {
+  const t = zeitraumText(von, bis, aufnahmen)
+  const jahre = t.match(/\d{4}/g) ?? []
+  return new Set(jahre).size > 1 ? t : t.replace(/ \d{4}/g, '')
+}

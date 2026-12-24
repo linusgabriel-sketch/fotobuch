@@ -17,7 +17,8 @@ export function Gliedern() {
   })
   return (
     <div className="stapel">
-      <p className="leise">Jeder Urlaub wird ein eigenes Kapitel und beginnt auf einer neuen Doppelseite. Tippe ein Foto an, um dort einen neuen Ort zu beginnen. Bei Orten und Eröffnungsfotos gilt die Änderung im Buch nach „Neu anordnen“.</p>
+      <p className="leise">{band.urlaube.length > 1 ? 'Jeder Urlaub beginnt mit einem großen Auftakt auf einer neuen Doppelseite.' : 'Den Namen des Urlaubs nennt schon das Cover. Erst ab zwei Urlauben bekommt jeder einen großen Auftakt im Buch.'} Tippe ein Foto an, um dort einen neuen Ort zu beginnen. Der Name steht dann im Banner auf der ersten Seite des Ortes. Die Änderung gilt im Buch nach „Neu anordnen“.</p>
+      <label className="haken"><input type="checkbox" checked={band.ortUeberall} onChange={(e) => aendere({ ortUeberall: e.target.checked })} />Ort auf jeder Doppelseite zeigen</label>
       {band.urlaube.map((u, i) => (
         <Kapitel key={u.id} u={u} setze={(p) => setze(u.id, p)}
           hoch={i > 0 ? () => tausche(i, -1) : undefined} runter={i < band.urlaube.length - 1 ? () => tausche(i, 1) : undefined} />
@@ -39,7 +40,8 @@ function Kapitel({ u, setze, hoch, runter }: { u: Urlaub; setze: (p: Partial<Url
     if (alle.length) await entferneFotos(alle.map((f) => f.id))
     aendere((b) => ({ urlaube: b.urlaube.filter((x) => x.id !== u.id) }))
   }
-  const eroeffnung = u.titelFotoId && eigene.some((f) => f.id === u.titelFotoId) ? u.titelFotoId : eigene[0]?.id
+  const imBuch = band.buch?.find((s) => s.vorlageId === 'auftakt-links' && s.urlaubId === u.id)?.plaetze[0]?.fotoId
+  const eroeffnung = band.urlaube.length < 2 ? undefined : u.titelFotoId && eigene.some((f) => f.id === u.titelFotoId) ? u.titelFotoId : imBuch
   return (
     <section className="karte">
       <div className="reihe weit">
@@ -49,7 +51,7 @@ function Kapitel({ u, setze, hoch, runter }: { u: Urlaub; setze: (p: Partial<Url
           {band.urlaube.length > 1 && <Knopf art="gefahr" onClick={loesche}>Entfernen</Knopf>}
         </div>
       </div>
-      <Feld name="Name des Kapitels"><Text wert={u.name} aendere={(name) => setze({ name })} /></Feld>
+      <Feld name="Name des Urlaubs"><Text wert={u.name} aendere={(name) => setze({ name })} /></Feld>
       <Zeitraum u={u} setze={setze} />
       {vorschlaege.length > 0 && (
         <div className="hinweis stapel">
@@ -72,13 +74,13 @@ function Kapitel({ u, setze, hoch, runter }: { u: Urlaub; setze: (p: Partial<Url
           ]
         })}
       </div>
-      {eigene.length > 0 && <p className="klein leise">Blau umrandet: das Foto der Eröffnungsseite.</p>}
-      {offen && <OrtDialog foto={offen} u={u} setze={setze} eroeffnung={offen.id === eroeffnung} zu={() => setOffen(null)} />}
+      {eroeffnung && <p className="klein leise">Umrandet: das große Foto im Auftakt.</p>}
+      {offen && <OrtDialog foto={offen} u={u} setze={setze} mitAuftakt={band.urlaube.length > 1} eroeffnung={offen.id === eroeffnung} zu={() => setOffen(null)} />}
     </section>
   )
 }
 
-function OrtDialog({ foto, u, setze, eroeffnung, zu }: { foto: Foto; u: Urlaub; setze: (p: Partial<Urlaub>) => void; eroeffnung: boolean; zu: () => void }) {
+function OrtDialog({ foto, u, setze, mitAuftakt, eroeffnung, zu }: { mitAuftakt: boolean; foto: Foto; u: Urlaub; setze: (p: Partial<Urlaub>) => void; eroeffnung: boolean; zu: () => void }) {
   const a = u.abschnitte.find((x) => x.abFotoId === foto.id)
   const [titel, setTitel] = useState(a?.titel ?? '')
   const ohne = u.abschnitte.filter((x) => x.abFotoId !== foto.id)
@@ -87,11 +89,11 @@ function OrtDialog({ foto, u, setze, eroeffnung, zu }: { foto: Foto; u: Urlaub; 
       <div className="zoombild" style={{ height: '30vh', background: 'var(--flaeche-ruhig)' }}><Bild id={foto.id} art="vorschauen" /></div>
       <Feld name="Ab diesem Foto beginnt der Ort"><input value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="Zum Beispiel Lissabon" autoComplete="off" /></Feld>
       <div className="reihe">
-        <Knopf art="haupt" disabled={!titel.trim()} onClick={() => { setze({ abschnitte: [...ohne, { id: a?.id ?? neueId(), titel: titel.trim(), abFotoId: foto.id }] }); zu() }}>Überschrift speichern</Knopf>
-        {a && <Knopf art="gefahr" onClick={() => { setze({ abschnitte: ohne }); zu() }}>Überschrift entfernen</Knopf>}
+        <Knopf art="haupt" disabled={!titel.trim()} onClick={() => { setze({ abschnitte: [...ohne, { id: a?.id ?? neueId(), titel: titel.trim(), abFotoId: foto.id }] }); zu() }}>Ort speichern</Knopf>
+        {a && <Knopf art="gefahr" onClick={() => { setze({ abschnitte: ohne }); zu() }}>Ort entfernen</Knopf>}
       </div>
       <div className="reihe weit">
-        <Knopf disabled={eroeffnung} onClick={() => { setze({ titelFotoId: foto.id }); melde('Eröffnungsfoto gesetzt'); zu() }}>{eroeffnung ? 'Ist das Eröffnungsfoto' : 'Als Eröffnungsfoto nehmen'}</Knopf>
+        {mitAuftakt && <Knopf disabled={eroeffnung} onClick={() => { setze({ titelFotoId: foto.id }); melde('Auftaktfoto gesetzt'); zu() }}>{eroeffnung ? 'Ist das Auftaktfoto' : 'Als Auftaktfoto nehmen'}</Knopf>}
         <Knopf onClick={zu}>Schließen</Knopf>
       </div>
     </Dialog>

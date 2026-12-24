@@ -11,6 +11,7 @@ import { autoLayout } from '../logik/autolayout'
 import { inBuchfolge } from '../logik/fotos'
 import { buchkontext } from '../logik/kontext'
 import type { Band, Foto, Seite } from '../modell/typen'
+import { farbenAusFoto } from './farben'
 import { melde, sage } from './bausteine'
 
 interface Schritt { buch: Seite[] | null; seitenWunsch: number | null }
@@ -36,6 +37,13 @@ export interface BandWerkzeug {
 
 const Ctx = createContext<BandWerkzeug | null>(null)
 export const useBand = () => useContext(Ctx)!
+
+/** Vorschlag fürs Cover: das erste Hochformat, das im Buch groß vorkommt, sonst das erste Foto */
+function titelfoto(seiten: Seite[], fotos: Foto[]): string | null {
+  const hoch = new Set(fotos.filter((f) => f.hoehe > f.breite).map((f) => f.id))
+  const alle = [...seiten.filter((s) => s.plaetze.length === 1), ...seiten].flatMap((s) => s.plaetze.flatMap((p) => p.fotoId ?? []))
+  return alle.find((id) => hoch.has(id)) ?? alle[0] ?? null
+}
 
 let warteschlange: Promise<unknown> = Promise.resolve()
 let gewarnt = false
@@ -66,11 +74,11 @@ export function BandRahmen({ id, zurueck, children }: { id: string; zurueck: () 
         const [b, f] = await Promise.all([holeBand(id), holeFotos(id)])
         if (!b) throw new Error('Dieser Band wurde nicht gefunden.')
         const d = designVon(b.designVersion)
-        await ladeSchriften(d.schrift.satz)
+        await ladeSchriften(d.schriftsatz)
         if (!aktiv) return
         bandRef.current = b
         rohRef.current = f
-        setMesser(canvasMesser(d.schrift.familie, d.schrift.gewicht))
+        setMesser(canvasMesser(d.schriften))
         setRoh(f)
         setBand(b)
       } catch (e) {
@@ -159,7 +167,7 @@ export function BandRahmen({ id, zurueck, children }: { id: string; zurueck: () 
     const mit = wunsch === undefined ? b : { ...b, seitenWunsch: wunsch }
     const e = autoLayout(mit, rohRef.current, designVon(b.designVersion), FORMATE[b.formatId])
     const cover = b.cover.foto.fotoId ? b.cover : {
-      ...b.cover, foto: { ...b.cover.foto, fotoId: e.seiten.find((s) => s.art === 'kapitel')?.plaetze[0]?.fotoId ?? null },
+      ...b.cover, foto: { ...b.cover.foto, fotoId: titelfoto(e.seiten, rohRef.current) },
     }
     aendere({ buch: e.seiten, seitenWunsch: mit.seitenWunsch, cover })
     if (e.meldung) melde(e.meldung)
@@ -169,6 +177,18 @@ export function BandRahmen({ id, zurueck, children }: { id: string; zurueck: () 
     const v = verlauf.current.pop()
     if (v) { aendere(v); melde('Rückgängig gemacht'); stupse((n) => n + 1) }
   }, [aendere])
+
+  // Die Bandfarbe folgt dem Titelfoto, bis jemand selbst eine wählt
+  const coverId = band?.cover.foto.fotoId, vonHand = band?.farbeVonHand
+  useEffect(() => {
+    if (!coverId || vonHand) return
+    let aktiv = true
+    void farbenAusFoto(coverId).then(([farbe]) => {
+      const b = bandRef.current!
+      if (aktiv && farbe && !b.farbeVonHand && b.cover.foto.fotoId === coverId && b.farbe !== farbe) aendere({ farbe })
+    })
+    return () => { aktiv = false }
+  }, [coverId, vonHand, aendere])
 
   const wert = useMemo<BandWerkzeug | null>(() => {
     if (!band || !messer) return null

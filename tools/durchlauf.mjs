@@ -20,7 +20,7 @@ if (process.argv[1].endsWith('durchlauf.mjs')) {
   rmSync('testdaten/profil', { recursive: true, force: true })
   const { c, p } = await oeffne('testdaten/profil')
   await p.screenshot({ path: 'testdaten/s1-widmung.png' })
-  await knopf(p, 'Zum Regal').click()
+  await knopf(p, 'Zu unserem Regal').click()
   await knopf(p, 'Trotzdem hier weiter').click()
   await knopf(p, 'Band 1 anlegen').click()
   await p.getByLabel('Titel').fill('Süden')

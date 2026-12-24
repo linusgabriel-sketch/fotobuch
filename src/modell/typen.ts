@@ -34,11 +34,10 @@ export type SeitenArt = 'titel' | 'schluss' | 'kapitel' | 'inhalt'
 export interface Seite {
   id: string
   art: SeitenArt
-  /** Vorlage aus dem Buchdesign; "leer" für leere Seiten */
+  /** Vorlage aus dem Buchdesign, "auftakt-links", "auftakt-rechts" oder "leer" */
   vorlageId: string
   urlaubId: string | null
   plaetze: Platz[]
-  text: string
   /** Von Hand geändert: bleibt beim erneuten Auto-Layout erhalten */
   hand: boolean
 }
@@ -51,20 +50,22 @@ export interface Urlaub {
   von: string | null
   bis: string | null
   abschnitte: Abschnitt[]
-  /** Foto der Eröffnungsseite; null = erstes Foto */
+  /** Großes Foto links im Auftakt; null = Vorschlag der App */
   titelFotoId: string | null
 }
 
 export interface Cover {
   foto: Platz
-  rueckseite: string
+  /** Zeilen der Route auf der Rückseite; leer = aus den Orten */
+  route: string
+  /** Von Hand gesetzte Rückenbreite, gilt nur für diese Seitenzahl */
+  ruecken: { mm: number; seiten: number } | null
 }
 
 export interface Band {
   id: string
   nummer: number
   titel: string
-  untertitel: string
   /** null = aus den Fotos ableiten */
   jahr: number | null
   jahrAuto: number
@@ -75,7 +76,12 @@ export interface Band {
   seitenWunsch: number | null
   buch: Seite[] | null
   cover: Cover
-  schlusstext: string
+  /** Farbe für Rückseite und Buchrücken */
+  farbe: string
+  /** true = selbst gewählt, sonst folgt sie dem Titelfoto */
+  farbeVonHand: boolean
+  /** Ortsbanner auf jeder Doppelseite */
+  ortUeberall: boolean
   auswahl: { urlaubId: string | null; fotoId: string | null; filter: 'alle' | Entscheidung }
   beschriftenFotoId: string | null
   angelegt: string
@@ -87,3 +93,9 @@ export interface Band {
 export const MITTE: Ausschnitt = { x: 0.5, y: 0.5, zoom: 1 }
 export const neueId = () => crypto.randomUUID()
 export const jahrVon = (b: Pick<Band, 'jahr' | 'jahrAuto'>) => b.jahr ?? b.jahrAuto
+
+/** Titel ohne angehängtes Jahr, weil das Jahr in einer eigenen Zeile steht */
+export const titelOhneJahr = (b: Pick<Band, 'titel' | 'jahr' | 'jahrAuto'>) => {
+  const t = b.titel.trim(), jahr = String(jahrVon(b))
+  return t.endsWith(jahr) && t.length > jahr.length ? t.slice(0, -jahr.length).trim() : t
+}

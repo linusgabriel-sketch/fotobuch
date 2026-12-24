@@ -3,13 +3,13 @@ import type { Band, Foto, Urlaub } from '../src/modell/typen'
 import { MITTE } from '../src/modell/typen'
 
 /** Feste Zeichenbreite, damit die Tests ohne Canvas laufen */
-export const messer: Messer = { breite: (t, g) => t.length * (g === 'fett' ? 0.54 : 0.5) }
+export const messer: Messer = { breite: (t, s) => t.length * (s === 'titel' ? 0.7 : 0.5) }
 
 export const urlaub = (id: string, mehr: Partial<Urlaub> = {}): Urlaub => ({ id, name: 'Urlaub ' + id, von: null, bis: null, abschnitte: [], titelFotoId: null, ...mehr })
 
 export const band = (mehr: Partial<Band> = {}): Band => ({
-  id: 'b', nummer: 3, titel: 'Portugal', untertitel: '', jahr: 2026, jahrAuto: 2026, formatId: 'a4hoch', designVersion: 1,
-  urlaube: [urlaub('u1')], seitenWunsch: null, buch: null, cover: { foto: { fotoId: null, ausschnitt: MITTE }, rueckseite: '' }, schlusstext: '',
+  id: 'b', nummer: 3, titel: 'Portugal', jahr: 2026, jahrAuto: 2026, formatId: 'a4hoch', designVersion: 1,
+  urlaube: [urlaub('u1')], seitenWunsch: null, buch: null, cover: { foto: { fotoId: null, ausschnitt: MITTE }, route: '', ruecken: null }, farbe: '#006b7a', farbeVonHand: false, ortUeberall: false,
   auswahl: { urlaubId: null, fotoId: null, filter: 'alle' }, beschriftenFotoId: null, angelegt: '2026-01-01', geaendert: '2026-01-01', gesichert: null, ...mehr,
 })
 

@@ -6,8 +6,9 @@ const p = await (await b.newContext({ viewport: { width: 820, height: 1180 }, ha
 p.on('console', (m) => m.type() === 'error' && console.log('Konsole:', m.text()))
 p.on('pageerror', (e) => console.log('Fehler:', e.message))
 await p.goto('http://localhost:4173/')
+await p.getByRole('button', { name: 'Zu unserem Regal' }).click(); await p.getByRole('button', { name: 'Trotzdem hier weiter' }).click()
 for (const f of ['a4hoch', 'a4quer', 'quadrat20']) {
-  await p.getByRole('button', { name: 'Testseiten exportieren' }).click()
+  await p.getByRole('button', { name: 'Menü' }).click(); await p.getByRole('button', { name: 'Testseiten exportieren' }).click()
   await p.locator('select').selectOption(f)
   const t = Date.now()
   await p.getByRole('button', { name: 'Testseiten erstellen' }).click()

@@ -1,22 +1,27 @@
-import { DRUCK, type Format } from '../konfig/formate'
-import { jahrVon, MITTE, type Ausschnitt, type Band, type Foto, type Platz, type Seite } from '../modell/typen'
+import { DRUCK, rueckenbreite, type Format } from '../konfig/formate'
+import { jahrVon, MITTE, titelOhneJahr, type Ausschnitt, type Band, type Foto, type Platz, type Seite } from '../modell/typen'
 import { effektiveDpi } from '../logik/dpi'
-import { zeitraumText } from '../logik/zeit'
-import { besteVariante, setzeBlock, type Rechteck } from './block'
-import type { BuchDesign, FeldName, Gewicht, Stapelvorlage, Textstil, Vorlage } from './design/typen'
-import { PT, umbrechen, type Messer } from './text'
+import { zeitraumImBuch } from '../logik/zeit'
+import { bisInDenBeschnitt, teileFlaeche, type Rechteck } from './block'
+import type { BuchDesign, Schriftart, Textstil, Vorlage } from './design/typen'
+import { setzeGross, setzeListe, setzeName, setzeZeilen, ueberstand, UNTERLAENGE, type Messer, type Satz } from './text'
 
 /**
  * Layout-Berechnung in Millimetern. Ursprung ist die linke obere Ecke des Endmaßes,
- * die Zugabe liegt im Negativen. Vorschau und Export zeichnen genau dieses Ergebnis.
+ * der Beschnitt liegt im Negativen. Vorschau und Export zeichnen genau dieses Ergebnis.
  */
 export type Element =
   | { art: 'foto'; r: Rechteck; platz: number; fotoId: string | null; ausschnitt: Ausschnitt; dpi: number | null }
-  | { art: 'text'; x: number; y: number; text: string; groesse: number; gewicht: Gewicht; farbe: string; mitte: boolean }
+  | { art: 'flaeche'; r: Rechteck; farbe: string }
+  /** Dunkelt den oberen Rand eines Fotos nur so weit ab, wie es die Schrift in "text" braucht */
+  | { art: 'verlauf'; r: Rechteck; text: Rechteck; kontrast: number; auslauf: number }
+  /** hoch = von unten nach oben lesbar, x ist dann die Grundlinie */
+  | { art: 'text'; x: number; y: number; text: string; mm: number; schrift: Schriftart; gewicht: number; farbe: string; ausrichtung: 'links' | 'mitte' | 'rechts'; hoch?: boolean }
 
 export type Hinweis =
-  | { art: 'text-zu-lang'; feld: 'text' | 'titel' | 'beschriftung' | 'ueberschrift'; fotoId?: string }
-  | { art: 'ohne-platz'; feld: 'text' | 'beschriftung' | 'ueberschrift'; fotoId?: string }
+  | { art: 'text-zu-lang'; feld: 'titel' | 'urlaub' | 'beschriftung' | 'gross' | 'ort' | 'route'; fotoId?: string }
+  | { art: 'ohne-platz'; feld: 'beschriftung' | 'ort'; fotoId?: string }
+  | { art: 'ohne-text'; fotoId?: string }
   | { art: 'leerer-platz'; platz: number }
 
 export interface Seitenbild {
@@ -24,8 +29,7 @@ export interface Seitenbild {
   hoehe: number
   grund: string
   platzhalter: string
-  familie: string
-  gewichte: Record<Gewicht, number>
+  familien: Record<Schriftart, string>
   elemente: Element[]
   /** Flächen aller Texte, für die Prüfung des Sicherheitsbereichs */
   textflaechen: Rechteck[]
@@ -37,219 +41,207 @@ export interface Buchkontext {
   format: Format
   design: BuchDesign
   fotos: Map<string, Foto>
-  /** Zwischenüberschrift je Seite */
-  ueberschriften: Map<string, string>
+  /** Ortsname im Banner je Seite */
+  banner: Map<string, string>
+  /** Seiten, auf denen ein Ortsname keinen Platz findet */
+  ortOhnePlatz: Set<string>
   messer: Messer
 }
 
 export type Lage = 'links' | 'rechts'
 /** Seite 1 liegt rechts */
 export const lageVon = (nummer: number): Lage => (nummer % 2 ? 'rechts' : 'links')
-
-export function satzspiegel(format: Format, d: BuchDesign, lage: Lage): Rechteck {
-  const { aussen, falz, oben, unten } = d.raender
-  return {
-    x: lage === 'links' ? aussen : falz,
-    y: oben,
-    b: format.innen.breite - aussen - falz,
-    h: format.innen.hoehe - oben - unten,
-  }
-}
-
 export const vorlageVon = (d: BuchDesign, id: string): Vorlage | undefined => d.vorlagen.find((v) => v.id === id)
 
-const formatVon = (f: Foto | undefined, ersatz: number) => (f ? f.breite / f.hoehe : ersatz)
+/** Bildplätze einer Fotovorlage ab Endmaß, ohne Text. Auch das Auto-Layout rechnet damit. */
+export function fotoPlaetze(v: Vorlage, format: Format, d: BuchDesign, flaeche?: Rechteck): Rechteck[] {
+  const { breite, hoehe } = format.innen
+  const baum = breite > hoehe * 1.1 ? v.quer : v.hoch
+  return teileFlaeche(baum, flaeche ?? { x: 0, y: 0, b: breite, h: hoehe }, d.fuge).map((r) => bisInDenBeschnitt(r, breite, hoehe, DRUCK.zugabeMm))
+}
 
-function leeresBild(k: Buchkontext, breite: number, hoehe: number, grund: string): Seitenbild {
-  const { design: d } = k
+function leeresBild(k: Buchkontext, breite: number, hoehe: number): Seitenbild {
+  const { schriften: s, farben } = k.design
   return {
-    breite, hoehe, grund, platzhalter: d.farben.platzhalter, familie: d.schrift.familie, gewichte: d.schrift.gewicht,
-    elemente: [], textflaechen: [], hinweise: [],
+    breite, hoehe, grund: farben.grund, platzhalter: farben.platzhalter,
+    familien: { titel: s.titel.familie, text: s.text.familie }, elemente: [], textflaechen: [], hinweise: [],
   }
 }
 
-function fotoElement(k: Buchkontext, r: Rechteck, p: Platz | undefined, platz: number): Element {
+function legeFoto(bild: Seitenbild, k: Buchkontext, r: Rechteck, p: Platz | undefined, platz: number) {
   const foto = p?.fotoId ? k.fotos.get(p.fotoId) : undefined
   const ausschnitt = p?.ausschnitt ?? MITTE
-  return {
+  bild.elemente.push({
     art: 'foto', r, platz, fotoId: foto?.id ?? null, ausschnitt,
     dpi: foto ? effektiveDpi(foto.breite, foto.hoehe, r, ausschnitt) : null,
-  }
-}
-
-function setzeText(bild: Seitenbild, k: Buchkontext, text: string, stil: Textstil, x: number, y: number, b: number, mitte = false, absatz = 0) {
-  const block = umbrechen(text, b, stil, k.messer, absatz)
-  const groesse = stil.pt * PT
-  let breiteste = 0
-  for (const z of block.zeilen) {
-    breiteste = Math.max(breiteste, k.messer.breite(z.text, stil.gewicht) * groesse)
-    bild.elemente.push({
-      art: 'text', x: mitte ? x + b / 2 : x, y: y + z.y, text: z.text, groesse, gewicht: stil.gewicht, farbe: stil.farbe, mitte,
-    })
-  }
-  if (block.anzahl) bild.textflaechen.push({ x: mitte ? x + (b - breiteste) / 2 : x, y, b: breiteste, h: block.hoehe })
-  return block
-}
-
-export const einsetzen = (muster: string, band: Band) => {
-  const jahr = String(jahrVon(band))
-  const titel = band.titel.trim()
-  return muster
-    .replace('{nummer}', String(band.nummer))
-    .replace('{titel}', titel)
-    // Steht das Jahr schon im Titel, nicht doppelt nennen
-    .replace('{jahr}', titel.includes(jahr) ? '' : jahr)
-    .trim()
-}
-
-export const rueckentext = (band: Band, d: BuchDesign) => einsetzen(d.rueckentext, band)
-
-function stapelseite(
-  k: Buchkontext, v: Stapelvorlage, breite: number, hoehe: number, flaeche: Rechteck,
-  felder: Partial<Record<FeldName, string>>, platz: Platz | undefined,
-): Seitenbild {
-  const d = k.design
-  const bild = leeresBild(k, breite, hoehe, v.grund)
-  const teile = v.teile.filter((t) => t.foto || (t.feld && felder[t.feld]?.trim()))
-  const texthoehen = teile.map((t) =>
-    t.feld ? umbrechen(felder[t.feld]!, flaeche.b, d.stile[t.stil!], k.messer, d.abstaende.absatz).hoehe : 0)
-  const abstaende = teile.map((t, i) => (i ? t.abstand ?? 0 : 0))
-  const texte = texthoehen.reduce((s, x) => s + x, 0) + abstaende.reduce((s, x) => s + x, 0)
-  const hatFoto = teile.some((t) => t.foto)
-  const frei = flaeche.h - texte
-  // Ein Foto braucht mindestens ein Viertel der Fläche, sonst ist der Text zu lang
-  if (frei < (hatFoto ? flaeche.h * 0.25 : 0)) bild.hinweise.push({ art: 'text-zu-lang', feld: felder.text ? 'text' : 'titel' })
-  let fb = 0
-  let fh = 0
-  const fotoTeil = teile.find((t) => t.foto)
-  if (fotoTeil) {
-    const foto = platz?.fotoId ? k.fotos.get(platz.fotoId) : undefined
-    const f = fotoTeil.foto === 'eigen' ? formatVon(foto, d.bildformate.quer) : d.bildformate[fotoTeil.foto!]
-    fb = Math.min(flaeche.b, Math.max(frei, flaeche.h * 0.25) * f)
-    fh = fb / f
-  }
-  const gesamt = texte + fh
-  let y = flaeche.y + (v.senkrecht === 'mitte' ? Math.max(0, (flaeche.h - gesamt) / 2) : v.senkrecht === 'unten' ? Math.max(0, flaeche.h - gesamt) : 0)
-  teile.forEach((t, i) => {
-    y += abstaende[i]
-    if (t.foto) {
-      const x = flaeche.x + (v.waagrecht === 'mitte' ? (flaeche.b - fb) / 2 : 0)
-      bild.elemente.push(fotoElement(k, { x, y, b: fb, h: fh }, platz, 0))
-      if (!platz?.fotoId || !k.fotos.has(platz.fotoId)) bild.hinweise.push({ art: 'leerer-platz', platz: 0 })
-      y += fh
-    } else {
-      y += setzeText(bild, k, felder[t.feld!]!, d.stile[t.stil!], flaeche.x, y, flaeche.b, v.waagrecht === 'mitte', d.abstaende.absatz).hoehe
-    }
   })
+  if (!foto) bild.hinweise.push({ art: 'leerer-platz', platz })
+}
+
+/** Setzt Zeilen; "oben" ist die Oberkante der Versalien der ersten Zeile. */
+function legeText(bild: Seitenbild, k: Buchkontext, satz: Satz, stil: Textstil, x: number, oben: number, mitte = false) {
+  const versal = k.design.schriften[stil.schrift].versalhoehe * satz.mm
+  satz.zeilen.forEach((text, i) => bild.elemente.push({
+    art: 'text', x, y: oben + versal + i * satz.mm * stil.zeile, text, mm: satz.mm, schrift: stil.schrift, gewicht: stil.gewicht,
+    farbe: k.design.farben.schrift, ausrichtung: mitte ? 'mitte' : 'links',
+  }))
+  if (satz.zeilen.length) bild.textflaechen.push({ x: mitte ? x - satz.breite / 2 : x, y: oben, b: satz.breite, h: satz.hoehe })
+}
+
+/** "Band 3" */
+export const bandText = (band: Band) => `Band ${band.nummer}`
+/** "Portugal 2026" */
+export const titelText = (band: Band) => `${titelOhneJahr(band) || 'Ohne Titel'} ${jahrVon(band)}`
+
+/** Route für die Rückseite: "Von Lissabon / bis Lagos", bei mehreren Urlauben deren Namen */
+export function routeVorschlag(band: Band): string {
+  if (band.urlaube.length > 1) return band.urlaube.map((u) => u.name.trim()).filter(Boolean).join('\n')
+  const orte = (band.urlaube[0]?.abschnitte ?? []).map((a) => a.titel.trim()).filter(Boolean)
+  return orte.length > 1 && orte[0] !== orte.at(-1) ? `Von ${orte[0]}\nbis ${orte.at(-1)}` : (orte[0] ?? '')
+}
+
+export const rueckenVon = (band: Band, format: Format): number => {
+  const n = band.buch?.length ?? format.seiten.min
+  return band.cover.ruecken?.seiten === n ? band.cover.ruecken.mm : rueckenbreite(n, format)
+}
+
+/** Rückseite, Buchrücken und Vorderseite als ein Bild */
+export function gestalteCover(k: Buchkontext): Seitenbild {
+  const { design: d, band, format, messer: m } = k
+  const { breite: B, hoehe: H } = format.buch
+  const { beschnittSeite: zs, beschnittOben: zo } = format.cover
+  const R = rueckenVon(band, format)
+  const bild = leeresBild(k, 2 * B + R, H)
+  const { vorne, hinten, ruecken, verlauf } = d.cover
+  bild.elemente.push({ art: 'flaeche', r: { x: -zs, y: -zo, b: zs + B + R, h: H + 2 * zo }, farbe: band.farbe })
+
+  // Vorderseite
+  const x0 = B + R
+  const foto = { x: x0, y: -zo, b: B + zs, h: H + 2 * zo }
+  legeFoto(bild, k, foto, band.cover.foto, 0)
+  const breite = B - 2 * vorne.links
+  const sv = d.stile.titelVorne
+  const titel = setzeName(titelOhneJahr(band) || 'Ohne Titel', breite, sv, d, m)
+  // Das Jahr hat immer dieselbe Größe wie der Titel
+  const alles: Satz = { ...titel, zeilen: [...titel.zeilen, String(jahrVon(band))] }
+  alles.breite = Math.max(titel.breite, m.breite(alles.zeilen.at(-1)!, sv.schrift, sv.gewicht) * titel.mm)
+  alles.hoehe = titel.hoehe + titel.mm * sv.zeile
+  bild.elemente.push({ art: 'verlauf', r: foto, text: { x: x0 + vorne.links, y: vorne.oben, b: alles.breite, h: alles.hoehe }, ...verlauf })
+  legeText(bild, k, alles, sv, x0 + vorne.links, vorne.oben)
+  if (!titel.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'titel' })
+
+  // Rückseite: Block endet über der Sperrzone von dm
+  const route = setzeListe(band.cover.route.trim() || routeVorschlag(band), breite, d.stile.route, d, m)
+  const bandSatz = setzeName(bandText(band), breite, d.stile.bandHinten, d, m)
+  const ende = H - hinten.unten - (route.zeilen.length ? route.mm : 0) * UNTERLAENGE
+  const obenRoute = ende - route.hoehe
+  const obenBand = (route.zeilen.length ? obenRoute - hinten.abstand : ende) - bandSatz.hoehe
+  legeText(bild, k, bandSatz, d.stile.bandHinten, hinten.links, obenBand)
+  legeText(bild, k, route, d.stile.route, hinten.links, obenRoute)
+  if (!route.passt || obenBand < vorne.oben) bild.hinweise.push({ art: 'text-zu-lang', feld: 'route' })
+
+  // Buchrücken, von unten nach oben lesbar
+  const mm = Math.min(ruecken.max, ruecken.anteil * R)
+  const grundlinie = B + R / 2 + (d.schriften.titel.versalhoehe * mm) / 2
+  const sb = d.stile.rueckenBand, st = d.stile.rueckenTitel
+  const bandBreite = m.breite(bandText(band), sb.schrift, sb.gewicht) * mm
+  const frei = H - 2 * ruecken.rand - bandBreite - 2 * mm
+  const titelBreite = m.breite(titelText(band), st.schrift, st.gewicht) * mm
+  const mmTitel = Math.min(mm, (mm * frei) / titelBreite)
+  bild.elemente.push(
+    { art: 'text', x: grundlinie, y: H - ruecken.rand, text: bandText(band), mm, schrift: sb.schrift, gewicht: sb.gewicht, farbe: d.farben.schrift, ausrichtung: 'links', hoch: true },
+    { art: 'text', x: grundlinie, y: ruecken.rand, text: titelText(band), mm: mmTitel, schrift: st.schrift, gewicht: st.gewicht, farbe: d.farben.schrift, ausrichtung: 'rechts', hoch: true },
+  )
   return bild
 }
 
-function bandFelder(band: Band, d: BuchDesign): Partial<Record<FeldName, string>> {
-  const jahr = String(jahrVon(band))
-  return {
-    titel: band.titel || 'Ohne Titel',
-    untertitel: band.untertitel,
-    band: einsetzen(d.bandText, band),
-    jahr: band.titel.includes(jahr) || band.untertitel.includes(jahr) ? '' : jahr,
-  }
+function titelseite(k: Buchkontext, bild: Seitenbild) {
+  const { design: d, band, messer: m } = k
+  const { breite, hoehe } = bild
+  const platz = breite - 2 * d.seite1.rand
+  const titel = setzeName(titelOhneJahr(band) || 'Ohne Titel', platz, d.stile.seite1Titel, d, m)
+  const jahr = setzeName(String(jahrVon(band)), platz, d.stile.seite1Jahr, d, m)
+  const h = titel.hoehe + d.seite1.abstand + jahr.hoehe
+  // Der Block steht mittig, die Zeilen darin sind linksbündig zueinander
+  const x = (breite - Math.max(titel.breite, jahr.breite)) / 2
+  const y = (hoehe - h) / 2
+  legeText(bild, k, titel, d.stile.seite1Titel, x, y)
+  legeText(bild, k, jahr, d.stile.seite1Jahr, x, y + titel.hoehe + d.seite1.abstand)
+  if (!titel.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'titel' })
 }
 
-const rundum = (b: number, h: number, rand: number): Rechteck => ({ x: rand, y: rand, b: b - 2 * rand, h: h - 2 * rand })
-
-export function gestalteCover(k: Buchkontext, seite: 'vorne' | 'hinten'): Seitenbild {
-  const { breite, hoehe } = k.format.buch
-  const v = seite === 'vorne' ? k.design.coverVorne : k.design.coverHinten
-  const felder = bandFelder(k.band, k.design)
-  if (seite === 'hinten') felder.text = k.band.cover.rueckseite
-  return stapelseite(k, v, breite, hoehe, rundum(breite, hoehe, v.rand as number), felder, k.band.cover.foto)
+function auftaktRechts(k: Buchkontext, seite: Seite, bild: Seitenbild) {
+  const { design: d, band, format, messer: m } = k
+  const { breite, hoehe } = bild
+  // Auf anderen Formaten bleibt der Streifen gleich hoch, solange das Foto mehr als die halbe Seite hat
+  const streifen = Math.min(hoehe / 2, 275 - d.auftakt.fotoHoehe)
+  const fotoH = hoehe - streifen
+  legeFoto(bild, k, bisInDenBeschnitt({ x: 0, y: 0, b: breite, h: fotoH }, breite, hoehe, DRUCK.zugabeMm), seite.plaetze[0], 0)
+  const u = band.urlaube.find((x) => x.id === seite.urlaubId)
+  const daten = [...k.fotos.values()].filter((f) => f.urlaubId === seite.urlaubId && f.aufnahme && f.entscheidung === 'ja').map((f) => f.aufnahme!)
+  const platz = format.innen.breite - 2 * d.textrand
+  const name = setzeName(u?.name || 'Ohne Namen', platz, d.stile.urlaub, d, m)
+  const zeit = setzeName(zeitraumImBuch(u?.von ?? null, u?.bis ?? null, daten), platz, d.stile.zeitraum, d, m)
+  const y = fotoH + d.auftakt.oben
+  legeText(bild, k, name, d.stile.urlaub, d.textrand, y)
+  legeText(bild, k, zeit, d.stile.zeitraum, d.textrand, y + name.hoehe + d.auftakt.abstand)
+  if (!name.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'urlaub' })
 }
 
-export function gestalteSeite(k: Buchkontext, seite: Seite, nummer: number): Seitenbild {
-  const { design: d, format, band } = k
+function legeBanner(k: Buchkontext, bild: Seitenbild, ort: string) {
+  const { design: d, messer: m } = k
+  const s = d.stile.ort
+  const satz = setzeName(ort, bild.breite - 2 * d.textrand - 2 * d.banner.seite, s, d, m)
+  const oben = d.banner.oben + ueberstand(satz.zeilen[0]) * satz.mm
+  const b = satz.breite + 2 * d.banner.seite
+  bild.elemente.push({ art: 'flaeche', r: { x: (bild.breite - b) / 2, y: -DRUCK.zugabeMm, b, h: DRUCK.zugabeMm + oben + satz.hoehe + d.banner.unten }, farbe: d.farben.grund })
+  legeText(bild, k, satz, s, bild.breite / 2, oben, true)
+  if (!satz.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'ort' })
+}
+
+export function gestalteSeite(k: Buchkontext, seite: Seite, _nummer: number): Seitenbild {
+  const { design: d, format, messer: m } = k
   const { breite, hoehe } = format.innen
-  const lage = lageVon(nummer)
-  const satz = satzspiegel(format, d, lage)
-
-  if (seite.art === 'titel') {
-    return stapelseite(k, d.titelseite, breite, hoehe, rundum(breite, hoehe, d.titelseite.rand as number), bandFelder(band, d), undefined)
-  }
-  if (seite.art === 'schluss') {
-    return stapelseite(k, d.schlussseite, breite, hoehe, rundum(breite, hoehe, d.schlussseite.rand as number),
-      { ...bandFelder(band, d), text: band.schlusstext }, undefined)
-  }
+  const bild = leeresBild(k, breite, hoehe)
+  const z = DRUCK.zugabeMm
+  if (seite.art === 'titel') { titelseite(k, bild); return bild }
+  if (seite.art === 'schluss') return bild
   if (seite.art === 'kapitel') {
-    const u = band.urlaube.find((x) => x.id === seite.urlaubId)
-    const daten = [...k.fotos.values()].filter((f) => f.urlaubId === seite.urlaubId && f.aufnahme && f.entscheidung === 'ja').map((f) => f.aufnahme!)
-    return stapelseite(k, d.kapitel, breite, hoehe, satz,
-      { titel: u?.name || 'Ohne Namen', zeitraum: zeitraumText(u?.von ?? null, u?.bis ?? null, daten) }, seite.plaetze[0])
+    if (seite.vorlageId === 'auftakt-rechts') auftaktRechts(k, seite, bild)
+    else legeFoto(bild, k, { x: -z, y: -z, b: breite + 2 * z, h: hoehe + 2 * z }, seite.plaetze[0], 0)
+    return bild
   }
-
-  const bild = leeresBild(k, breite, hoehe, d.farben.papier)
   const vorlage = vorlageVon(d, seite.vorlageId)
-  const ueberschrift = k.ueberschriften.get(seite.id)
-  const beschriftungen = seite.plaetze.map((p) => (p.fotoId && k.fotos.get(p.fotoId)?.beschriftung.trim()) || '')
   if (!vorlage) return bild
 
-  if (vorlage.flaeche === 'randlos') {
-    const z = DRUCK.zugabeMm
-    bild.elemente.push(fotoElement(k, { x: -z, y: -z, b: breite + 2 * z, h: hoehe + 2 * z }, seite.plaetze[0], 0))
-    if (beschriftungen[0]) bild.hinweise.push({ art: 'ohne-platz', feld: 'beschriftung', fotoId: seite.plaetze[0].fotoId! })
-    if (ueberschrift) bild.hinweise.push({ art: 'ohne-platz', feld: 'ueberschrift' })
-  } else {
-    let flaeche = satz
-    if (ueberschrift) {
-      const h = setzeText(bild, k, ueberschrift, d.stile.ueberschrift, satz.x, satz.y, satz.b).hoehe
-      const weg = h + d.abstaende.ueberschrift
-      if (weg > satz.h / 3) bild.hinweise.push({ art: 'text-zu-lang', feld: 'ueberschrift' })
-      flaeche = { ...satz, y: satz.y + weg, h: satz.h - weg }
-    }
-    let textfeld: Rechteck | null = vorlage.text === 'seite' ? flaeche : null
-    if (vorlage.text === 'feld') {
-      const ab = d.abstaende.textfeld
-      if (flaeche.b > flaeche.h * 1.2) {
-        const bt = flaeche.b * d.textfeldAnteil
-        textfeld = { ...flaeche, x: flaeche.x + flaeche.b - bt, b: bt }
-        flaeche = { ...flaeche, b: flaeche.b - bt - ab }
-      } else {
-        const ht = flaeche.h * d.textfeldAnteil
-        textfeld = { ...flaeche, y: flaeche.y + flaeche.h - ht, h: ht }
-        flaeche = { ...flaeche, h: flaeche.h - ht - ab }
-      }
-    }
-    if (vorlage.varianten.length) {
-      const formate = Array.from({ length: vorlage.fotos }, (_, i) => {
-        const id = seite.plaetze[i]?.fotoId
-        return formatVon(id ? k.fotos.get(id) : undefined, d.bildformate.quer)
-      })
-      const { baum } = besteVariante(vorlage.varianten, formate, flaeche, d.abstaende.bilder, d.bildformate)
-      const stil = d.stile.beschriftung
-      const lh = stil.pt * PT * stil.zeile
-      // Platz für die längste Beschriftung der Seite: schrittweise, weil schmalere Bilder mehr Zeilen brauchen
-      let zeilen = beschriftungen.some(Boolean) ? 1 : 0
-      let plaetze: Rechteck[] = []
-      for (;;) {
-        const unter = zeilen ? zeilen * lh + d.abstaende.beschriftung : 0
-        plaetze = setzeBlock(baum, flaeche, d.abstaende.bilder, unter, d.bildformate, formate)
-        const noetig = Math.max(0, ...plaetze.map((r, i) => (beschriftungen[i] ? umbrechen(beschriftungen[i], r.b, stil, k.messer).anzahl : 0)))
-        if (noetig <= zeilen || zeilen >= d.beschriftungMaxZeilen) break
-        zeilen++
-      }
-      plaetze.forEach((r, i) => {
-        bild.elemente.push(fotoElement(k, r, seite.plaetze[i], i))
-        if (!beschriftungen[i]) return
-        const block = setzeText(bild, k, beschriftungen[i], stil, r.x, r.y + r.h + d.abstaende.beschriftung, r.b)
-        if (block.anzahl > zeilen) bild.hinweise.push({ art: 'text-zu-lang', feld: 'beschriftung', fotoId: seite.plaetze[i].fotoId! })
-      })
-    }
-    if (textfeld && seite.text.trim()) {
-      const block = setzeText(bild, k, seite.text, d.stile.text, textfeld.x, textfeld.y, textfeld.b, false, d.abstaende.absatz)
-      if (block.hoehe > textfeld.h + 0.01) bild.hinweise.push({ art: 'text-zu-lang', feld: 'text' })
-    }
+  const erstes = seite.plaetze[0]?.fotoId ?? undefined
+  const text = (erstes && k.fotos.get(erstes)?.beschriftung.trim()) || ''
+  const platz = breite - 2 * d.textrand
+  let flaeche: Rechteck = { x: 0, y: 0, b: breite, h: hoehe }
+  if (vorlage.text && !text) bild.hinweise.push({ art: 'ohne-text', fotoId: erstes })
+  else if (vorlage.text === 'unten') {
+    // Eine Zeile in kurzer Beschriftung, sonst zwei bis drei Zeilen als Sätze
+    const kurz = setzeZeilen(text, platz, 1, d.stile.kurz, d, m)
+    const stil = kurz.passt ? d.stile.kurz : d.stile.saetze
+    const satz = kurz.passt ? kurz : setzeZeilen(text, platz, d.streifen.length, stil, d, m)
+    const streifen = d.streifen[satz.zeilen.length - 1] ?? satz.hoehe + 2 * d.textrand
+    flaeche = { ...flaeche, h: hoehe - streifen }
+    legeText(bild, k, satz, stil, d.textrand, hoehe - streifen + (streifen - satz.hoehe) / 2)
+    if (!satz.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'beschriftung', fotoId: erstes })
+  } else if (vorlage.text === 'oben') {
+    const satz = setzeGross(text, platz, d.stile.gross, d, m)
+    // Volle Zeilenhöhe, damit auch über Ober- und unter Unterlängen gleich viel Schwarz liegt
+    const block = satz.zeilen.length * satz.mm * d.stile.gross.zeile + 2 * d.gross.luft
+    flaeche = { ...flaeche, y: block, h: hoehe - block }
+    legeText(bild, k, satz, d.stile.gross, d.textrand, d.gross.luft + 0.1 * satz.mm)
+    if (!satz.passt) bild.hinweise.push({ art: 'text-zu-lang', feld: 'gross', fotoId: erstes })
   }
-  for (let i = 0; i < vorlage.fotos; i++) {
-    const id = seite.plaetze[i]?.fotoId
-    if (!id || !k.fotos.has(id)) bild.hinweise.push({ art: 'leerer-platz', platz: i })
+  fotoPlaetze(vorlage, format, d, flaeche).forEach((r, i) => legeFoto(bild, k, r, seite.plaetze[i], i))
+  if (!vorlage.text) for (const p of seite.plaetze) {
+    if (p.fotoId && k.fotos.get(p.fotoId)?.beschriftung.trim()) bild.hinweise.push({ art: 'ohne-platz', feld: 'beschriftung', fotoId: p.fotoId })
   }
-  if (!vorlage.text && seite.text.trim()) bild.hinweise.push({ art: 'ohne-platz', feld: 'text' })
+  const ort = k.banner.get(seite.id)
+  if (ort) legeBanner(k, bild, ort)
+  if (k.ortOhnePlatz.has(seite.id)) bild.hinweise.push({ art: 'ohne-platz', feld: 'ort' })
   return bild
 }

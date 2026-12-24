@@ -9,7 +9,7 @@ export interface Ergebnis { seiten: Seite[]; meldung?: string; fehler?: string }
 export interface Umfeld { design: BuchDesign; format: Format }
 
 const MAX = 4
-const fuerAnzahl = ['', 'einzel', 'zwei', 'drei', 'vier']
+const fuerAnzahl = ['', 'ganz', 'zwei', 'drei', 'vier']
 const kopie = (s: Seite[]) => s.map((x) => ({ ...x, plaetze: [...x.plaetze] }))
 const belegt = (s: Seite) => s.plaetze.filter((p) => p.fotoId)
 /** Seiten, auf die Fotos rücken dürfen */
@@ -61,13 +61,14 @@ function rueckeWeiter(d: BuchDesign, seiten: Seite[], ab: number, plaetze: Platz
 
 const abschluss = (u: Umfeld, seiten: Seite[], meldung?: string): Ergebnis => ({ seiten: ordne(seiten, u.format), meldung })
 
-export function wechsleVorlage(u: Umfeld, alt: Seite[], seiteId: string, vorlageId: string): Ergebnis {
+export function wechsleVorlage(u: Umfeld, alt: Seite[], seiteId: string, vorlageId: string, bleibt?: string): Ergebnis {
   const seiten = kopie(alt)
   const i = seiten.findIndex((s) => s.id === seiteId)
   const s = seiten[i]
   const v = vorlageVon(u.design, vorlageId)
   if (!s || s.art !== 'inhalt' || !v) return { seiten: alt, fehler: 'Diese Seite hat eine feste Vorlage.' }
-  const eigene = belegt(s)
+  // "bleibt" hält ein bestimmtes Foto auf der Seite, wenn andere weichen müssen
+  const eigene = belegt(s).sort((a, b) => Number(b.fotoId === bleibt) - Number(a.fotoId === bleibt))
   s.vorlageId = vorlageId
   s.hand = true
   s.plaetze = eigene.slice(0, v.fotos)
@@ -122,7 +123,7 @@ export function schiebe(u: Umfeld, alt: Seite[], fotoId: string, richtung: -1 | 
   const { i, p } = finde(seiten, fotoId)
   if (i < 0) return { seiten: alt }
   const von = seiten[i]
-  if (von.art !== 'inhalt') return { seiten: alt, fehler: 'Das Eröffnungsfoto kannst du nur tauschen.' }
+  if (von.art !== 'inhalt') return { seiten: alt, fehler: 'Fotos im Auftakt kannst du nur tauschen.' }
   let j = i + richtung
   while (seiten[j]?.urlaubId === von.urlaubId && seiten[j].art === 'inhalt' && !nimmtFotos(u.design, seiten[j])) j += richtung
   const nach = seiten[j]
@@ -144,19 +145,6 @@ export function setzeAusschnitt(alt: Seite[], fotoId: string, ausschnitt: Aussch
     seiten: alt.map((s) => (s.plaetze.some((p) => p.fotoId === fotoId)
       ? { ...s, hand: true, plaetze: s.plaetze.map((p) => (p.fotoId === fotoId ? { ...p, ausschnitt } : p)) } : s)),
   }
-}
-
-export function setzeText(alt: Seite[], seiteId: string, text: string): Ergebnis {
-  return { seiten: alt.map((s) => (s.id === seiteId ? { ...s, text, hand: true } : s)) }
-}
-
-export function fuegeTextseiteEin(u: Umfeld, alt: Seite[], nachId: string): Ergebnis & { neu?: string } {
-  const i = alt.findIndex((s) => s.id === nachId)
-  if (i < 0 || !alt[i].urlaubId) return { seiten: alt, fehler: 'Wähle zuerst eine Seite in einem Urlaub.' }
-  const seiten = kopie(alt)
-  const neu = { ...neueSeite('inhalt', 'text', alt[i].urlaubId), hand: true }
-  seiten.splice(i + 1, 0, neu)
-  return { ...abschluss(u, seiten, 'Textseite eingefügt.'), neu: neu.id }
 }
 
 export function loescheSeite(u: Umfeld, alt: Seite[], seiteId: string): Ergebnis {

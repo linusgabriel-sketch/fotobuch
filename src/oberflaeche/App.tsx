@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { holeMerker, setzeMerker } from '../daten/db'
-import { WIDMUNG } from '../konfig/widmung'
 import { BandSeite, type Reiter } from './BandSeite'
 import { BandRahmen } from './BandKontext'
 import { Ebenen, fehlertext, Knopf, sage } from './bausteine'
 import { Regal } from './Regal'
+import { Widmung } from './Widmung'
 
 /** Läuft die App vom Home-Bildschirm? */
 export const vomHomeBildschirm = () =>
@@ -56,17 +56,6 @@ const REITER = 'fotobuch-reiter'
 const leseReiter = (id: string): Reiter | null => { try { return JSON.parse(localStorage.getItem(REITER) ?? '{}')[id] ?? null } catch { return null } }
 export const merkeReiter = (id: string, r: Reiter) => {
   try { localStorage.setItem(REITER, JSON.stringify({ ...JSON.parse(localStorage.getItem(REITER) ?? '{}'), [id]: r })) } catch { /* nur Komfort */ }
-}
-
-function Widmung({ zu }: { zu: () => void }) {
-  return (
-    <main className="start">
-      <h1>{WIDMUNG.titel}</h1>
-      {WIDMUNG.absaetze.map((a) => <p key={a}>{a}</p>)}
-      <p className="leise">{WIDMUNG.gruss}</p>
-      <Knopf art="haupt" onClick={zu}>{WIDMUNG.knopf}</Knopf>
-    </main>
-  )
 }
 
 function HomeHinweis({ zu }: { zu: () => void }) {

@@ -7,10 +7,10 @@ Web-App fürs iPad: aus Urlaubsfotos werden Fotobuch-Bände im gleichen Design, 
 | Was | Datei |
 | --- | --- |
 | Widmung beim ersten Start | `src/konfig/widmung.ts` |
-| Buchformate, Druckmaße, Zugabe, Preise | `src/konfig/formate.ts` |
+| Buchformate, Druckmaße, Rückenbreite, Preise | `src/konfig/formate.ts` |
 | Faustregeln (Fotos je Seite, dpi-Grenzen, Gruppen) | `src/konfig/regeln.ts` |
 | Aussehen der App | `src/oberflaeche/thema.css` |
-| Aussehen des Buchs | `src/buch/design/` |
+| Aussehen des Buchs (alle Maße) | `src/buch/design/v1.ts` |
 | Druckanbieter und Bestellhilfe | `src/druck/dm.ts` |
 
 **Buchdesign ändern:** Sobald ein Band gedruckt ist, `v1.ts` nicht mehr anfassen. Stattdessen `v2.ts` anlegen, in `index.ts` eintragen und `AKTUELLES_DESIGN` hochsetzen. Alte Bände behalten ihre Version. Ein Test schlägt an, wenn sich Version 1 verändert.
@@ -35,4 +35,6 @@ npm run build && npm run preview
 
 Browser-Durchläufe gegen `npm run preview` (Port 4173, braucht Playwright): `npx tsx tools/testbilder.ts`, dann `node tools/durchlauf.mjs`, `durchlauf-buch.mjs`, `durchlauf-export.mjs` und `pruefe-robustheit.mjs`.
 
-Schrift: Source Serif 4, SIL Open Font License 1.1, siehe `src/buch/schriften/v1/LIZENZ-OFL.txt`.
+Probeband mit allen Vorlagen: `python3 -I tools/probebilder.py testdaten/probe`, dann `node tools/probeband.mjs`.
+
+Schriften: Unbounded und Inter Tight, beide SIL Open Font License 1.1, Lizenzen in `src/buch/schriften/v1/`.

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AKTUELLES_DESIGN, designVon } from '../buch/design'
-import { holeBaende, speichereBand } from '../daten/db'
+import { titelText } from '../buch/seite'
+import { holeBaende, setzeMerker, speichereBand } from '../daten/db'
 import { FORMATE, STANDARD_FORMAT, type FormatId } from '../konfig/formate'
 import { REGELN } from '../konfig/regeln'
-import { jahrVon, MITTE, neueId, type Band, type Urlaub } from '../modell/typen'
+import { MITTE, neueId, type Band, type Urlaub } from '../modell/typen'
 import { arbeite, Dialog, Feld, fehlertext, Knopf, mb, melde, sage } from './bausteine'
 import { Testseiten } from './Testseiten'
 import { AppUpdate } from './AppUpdate'
@@ -29,7 +30,7 @@ export function Regal({ oeffne, widmung }: { oeffne: (id: string, neu?: boolean)
           {baende.map((b) => <Ruecken key={b.id} band={b} oeffne={() => oeffne(b.id)} />)}
           <div>
             <button className="ruecken neu" style={{ height: ruecken(baende.at(-1)?.formatId ?? STANDARD_FORMAT) }} onClick={() => setNeu(true)} aria-label={`Band ${naechste} anlegen`}>
-              <span className="nr">{naechste}</span><span className="nr" aria-hidden>+</span>
+              <span className="nr">Band {naechste}</span><span className="titel">Wohin?</span>
             </button>
           </div>
           <div className="brett" />
@@ -46,13 +47,10 @@ export function Regal({ oeffne, widmung }: { oeffne: (id: string, neu?: boolean)
 const ruecken = (f: FormatId) => `calc(var(--ruecken-mm) * ${FORMATE[f].buch.hoehe})`
 
 function Ruecken({ band, oeffne }: { band: Band; oeffne: () => void }) {
-  // Farbe und Schriftfarbe kommen aus dem Design, mit dem der Band gestaltet ist
-  let grund: string | undefined, farbe: string | undefined
-  try { const d = designVon(band.designVersion); grund = d.coverVorne.grund; farbe = d.stile.titelGross.farbe } catch { /* unbekanntes Design */ }
   return (
     <div>
-      <button className="ruecken" style={{ height: ruecken(band.formatId), background: grund, color: farbe }} onClick={oeffne} aria-label={`Band ${band.nummer}: ${band.titel}`}>
-        <span className="nr">{band.nummer}</span><span className="titel">{band.titel}</span><span className="jahr">{jahrVon(band)}</span>
+      <button className="ruecken" style={{ height: ruecken(band.formatId), background: band.farbe }} onClick={oeffne} aria-label={`Band ${band.nummer}: ${band.titel}`}>
+        <span className="nr">Band {band.nummer}</span><span className="titel">{titelText(band)}</span>
       </button>
     </div>
   )
@@ -70,10 +68,11 @@ function BandAnlegen({ nummer, letzter, zu, fertig }: { nummer: number; letzter:
   const lege = async () => {
     const jetzt = new Date().toISOString()
     const band: Band = {
-      id: neueId(), nummer: Math.max(1, Math.floor(Number(nr)) || nummer), titel: titel.trim(), untertitel: '', jahr: null, jahrAuto: Number((urlaube.at(-1)!.bis ?? urlaube.at(-1)!.von ?? jetzt).slice(0, 4)),
+      id: neueId(), nummer: Math.max(1, Math.floor(Number(nr)) || nummer), titel: titel.trim(), jahr: null, jahrAuto: Number((urlaube.at(-1)!.bis ?? urlaube.at(-1)!.von ?? jetzt).slice(0, 4)),
       formatId: format, designVersion: AKTUELLES_DESIGN,
       urlaube: urlaube.map((u) => ({ ...u, name: u.name.trim() || titel.trim() })),
-      seitenWunsch: null, buch: null, cover: { foto: { fotoId: null, ausschnitt: MITTE }, rueckseite: '' }, schlusstext: '',
+      seitenWunsch: null, buch: null, cover: { foto: { fotoId: null, ausschnitt: MITTE }, route: '', ruecken: null },
+      farbe: designVon(AKTUELLES_DESIGN).farben.band, farbeVonHand: false, ortUeberall: false,
       auswahl: { urlaubId: null, fotoId: null, filter: 'alle' }, beschriftenFotoId: null, angelegt: jetzt, geaendert: jetzt, gesichert: null,
     }
     try { await speichereBand(band); fertig(band.id) } catch (e) { void sage('Der Band wurde nicht angelegt', fehlertext(e)) }
@@ -139,7 +138,8 @@ function Menue({ zu, widmung, test, wiederhergestellt }: { zu: () => void; widmu
   const s = useSpeicher()
   return (
     <Dialog titel="Menü" zu={zu}>
-      <Knopf onClick={widmung}>Widmung</Knopf>
+      <Knopf onClick={widmung}>Widmung ansehen</Knopf>
+      <Knopf onClick={() => { void setzeMerker('widmungGesehen', false); melde('Beim nächsten Öffnen erscheint zuerst die Widmung.'); zu() }}>Widmung beim nächsten Öffnen zeigen</Knopf>
       <Knopf onClick={test}>Testseiten exportieren</Knopf>
       <label className="knopf">Band aus Sicherung wiederherstellen
         <input type="file" accept=".zip,application/zip" multiple hidden onChange={async (e) => {

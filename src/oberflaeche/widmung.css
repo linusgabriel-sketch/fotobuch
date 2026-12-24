@@ -1,0 +1,27 @@
+/* Eigene kleine Welt: verschneite Nacht. Unabhängig vom Thema der App. */
+.widmung { position: relative; min-height: 100%; overflow: hidden; display: grid; place-items: center; padding: calc(100px + env(safe-area-inset-top)) var(--a5) calc(150px + env(safe-area-inset-bottom)); background: radial-gradient(120% 70% at 50% 100%, #2c4a78 0%, #14264a 45%, #070f24 100%); color: #fff; }
+.widmung .kette { position: absolute; top: env(safe-area-inset-top); left: 0; width: 100%; height: 100px; }
+.widmung .wald { position: absolute; bottom: 0; left: 0; width: 100%; height: max(150px, 17vw); }
+.widmung .brief { position: relative; z-index: 1; max-width: 620px; display: grid; gap: var(--a4); justify-items: center; text-align: center; animation: herein 1.2s ease-out both; }
+.widmung h1 { font-size: 38px; font-weight: 800; }
+.widmung p { font-size: 21px; line-height: 1.5; text-wrap: balance; }
+.widmung .wunsch { font: 700 24px/1.3 var(--schrift-titel); }
+.widmung .wunsch + .wunsch { color: #ffb3bf; }
+.widmung .herz { width: 230px; max-width: 60vw; overflow: visible; }
+.widmung .zug { stroke-dasharray: 1; animation: ziehen 5s linear both; }
+.widmung .puls { transform-origin: 100px 90px; animation: puls 1.6s ease-in-out infinite; }
+.widmung .knopf { background: #fff; border-color: #fff; color: #14264a; padding: 0 var(--a5); }
+.widmung .licht { animation: funkeln 3s ease-in-out infinite; }
+.schnee i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: schneien linear infinite; }
+@keyframes schneien { to { transform: translate(40px, calc(100vh + 30px)); } }
+@keyframes funkeln { 50% { opacity: .4; } }
+@keyframes puls { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.07); } }
+@keyframes ziehen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes herein { from { opacity: 0; transform: translateY(16px); } }
+@media (orientation: landscape) and (max-height: 900px) {
+  .widmung { padding-top: calc(74px + env(safe-area-inset-top)); padding-bottom: 110px; }
+  .widmung .brief { gap: var(--a3); max-width: 720px; }
+  .widmung h1 { font-size: 32px; } .widmung p { font-size: 19px; } .widmung .wunsch { font-size: 21px; }
+  .widmung .herz { width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { .widmung *, .schnee i { animation: none !important; } .schnee i { top: 40%; } }

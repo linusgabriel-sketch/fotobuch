@@ -5,7 +5,7 @@ import { baueZip } from '../export/zip'
 import { Knopf, lade, mb, melde, teile } from './bausteine'
 
 /** Fertige Dateien weitergeben: als ZIP oder in Paketen über das Teilen-Menü */
-export function Ausgabe({ auftrag, name, stand, marke, nachher }: { auftrag: string; name: string; stand?: string; marke: number; nachher?: () => void }) {
+export function Ausgabe({ auftrag, name, stand, seiten, marke, nachher }: { auftrag: string; name: string; stand?: string; seiten?: number; marke: number; nachher?: () => void }) {
   const [da, setDa] = useState<{ dateien: Exportdatei[]; info: Exportstand } | null>(null)
   const [geteilt, setGeteilt] = useState<number[]>([])
   useEffect(() => {
@@ -18,6 +18,7 @@ export function Ausgabe({ auftrag, name, stand, marke, nachher }: { auftrag: str
     return () => { aktiv = false }
   }, [auftrag, marke])
   if (!da) return null
+  if (seiten && da.info.seiten !== seiten) return <p className="hinweis rot"><b>Cover neu exportieren.</b> Das Buch hat jetzt {seiten} statt {da.info.seiten} Seiten. Damit ändert sich der Buchrücken, das alte Cover passt nicht mehr.</p>
   if (stand && da.info.stand !== stand) return <p className="hinweis warn">Seit dem letzten Export hat sich etwas geändert. Bitte exportiere noch einmal.</p>
   const alsZip = () => new File([baueZip(da.dateien.map((d) => ({ pfad: `${d.ordner}/${d.name}`, blob: d.blob, crc: d.crc })))], `${name}.zip`, { type: 'application/zip' })
   const pakete: Exportdatei[][] = []
