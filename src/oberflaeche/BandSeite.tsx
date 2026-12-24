@@ -9,13 +9,11 @@ import { Auswaehlen } from './Auswaehlen'
 import { useBand } from './BandKontext'
 import { Dialog, Feld, frage, Knopf, Text } from './bausteine'
 import { Buch } from './Buch'
+import { Abschluss } from './Abschluss'
+import { Beschriften } from './Beschriften'
+import { CoverReiter } from './CoverReiter'
 import { Fotos } from './Fotos'
 import { Gliedern } from './Gliedern'
-
-const Spaeter = (_: object) => <p className="leise">Kommt in der nächsten Etappe.</p>
-const CoverReiter = Spaeter
-const Beschriften = Spaeter as (p: { zumBuch: (s: string, f?: string) => void }) => React.JSX.Element
-const Abschluss = Spaeter as (p: { springe: (z: Ziel) => void }) => React.JSX.Element
 
 export type Reiter = 'fotos' | 'auswahl' | 'gliedern' | 'buch' | 'beschriften' | 'cover' | 'abschluss'
 const REITER: [Reiter, string][] = [['fotos', 'Fotos'], ['auswahl', 'Auswählen'], ['gliedern', 'Gliedern'], ['buch', 'Buch'], ['beschriften', 'Beschriften'], ['cover', 'Cover'], ['abschluss', 'Prüfen & Export']]

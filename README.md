@@ -1,0 +1,38 @@
+# Fotobuch
+
+Web-App fürs iPad: aus Urlaubsfotos werden Fotobuch-Bände im gleichen Design, als fertige Doppelseiten für das dm-Fotobuch. Alle Fotos bleiben auf dem Gerät, es gibt keinen Server und kein Konto.
+
+## Wo ändere ich was?
+
+| Was | Datei |
+| --- | --- |
+| Widmung beim ersten Start | `src/konfig/widmung.ts` |
+| Buchformate, Druckmaße, Zugabe, Preise | `src/konfig/formate.ts` |
+| Faustregeln (Fotos je Seite, dpi-Grenzen, Gruppen) | `src/konfig/regeln.ts` |
+| Aussehen der App | `src/oberflaeche/thema.css` |
+| Aussehen des Buchs | `src/buch/design/` |
+| Druckanbieter und Bestellhilfe | `src/druck/dm.ts` |
+
+**Buchdesign ändern:** Sobald ein Band gedruckt ist, `v1.ts` nicht mehr anfassen. Stattdessen `v2.ts` anlegen, in `index.ts` eintragen und `AKTUELLES_DESIGN` hochsetzen. Alte Bände behalten ihre Version. Ein Test schlägt an, wenn sich Version 1 verändert.
+
+Die Seite ist öffentlich erreichbar: keine Fotos und keine vollen Namen ins Repository.
+
+## Veröffentlichen (GitHub Pages)
+
+1. Im Repository unter **Settings → Pages → Build and deployment → Source** „GitHub Actions“ wählen.
+2. Jeder Push auf `main` testet, baut und veröffentlicht die App (`.github/workflows/veroeffentlichen.yml`).
+
+Bei Cloudflare Pages: Build-Befehl `npm run build`, Ausgabeordner `dist`.
+
+## Entwickeln
+
+```
+npm install
+npm run dev
+npm test
+npm run build && npm run preview
+```
+
+Browser-Durchläufe gegen `npm run preview` (Port 4173, braucht Playwright): `npx tsx tools/testbilder.ts`, dann `node tools/durchlauf.mjs`, `durchlauf-buch.mjs`, `durchlauf-export.mjs` und `pruefe-robustheit.mjs`.
+
+Schrift: Source Serif 4, SIL Open Font License 1.1, siehe `src/buch/schriften/v1/LIZENZ-OFL.txt`.
