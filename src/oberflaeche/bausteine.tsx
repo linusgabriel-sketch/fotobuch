@@ -27,9 +27,10 @@ export function Feld({ name, children }: { name: string; children: ReactNode }) 
 /** Textfeld, das jede Eingabe sofort speichert, ohne dass der Cursor springt */
 export function Text({ wert, aendere, mehrzeilig, ...r }: { wert: string; aendere: (s: string) => void; mehrzeilig?: number; placeholder?: string; autoFocus?: boolean; maxLength?: number }) {
   const [t, setT] = useState(wert)
-  const letzte = useRef(wert)
-  if (wert !== letzte.current) { letzte.current = wert; if (wert !== t) setT(wert) }
-  const p = { value: t, onChange: (e: { target: { value: string } }) => { setT(e.target.value); letzte.current = e.target.value; aendere(e.target.value) }, ...r }
+  // Nur übernehmen, wenn sich der gespeicherte Wert ändert. So lässt sich ein Feld auch kurz leeren.
+  const [gespeichert, setGespeichert] = useState(wert)
+  if (wert !== gespeichert) { setGespeichert(wert); if (wert !== t) setT(wert) }
+  const p = { value: t, onChange: (e: { target: { value: string } }) => { setT(e.target.value); aendere(e.target.value) }, ...r }
   return mehrzeilig ? <textarea rows={mehrzeilig} {...p} /> : <input type="text" autoComplete="off" {...p} />
 }
 

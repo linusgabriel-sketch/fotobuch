@@ -1,0 +1,78 @@
+// Durchlauf in iPad-Größe: Import bis Auswahl. Erwartet Testbilder und "npm run preview".
+import { createRequire } from 'node:module'
+import { readdirSync, rmSync } from 'node:fs'
+const { chromium } = createRequire(import.meta.url)('playwright')
+export const URL = 'http://localhost:4173/'
+export const bilder = (u) => readdirSync(`testdaten/${u}`).map((f) => `testdaten/${u}/${f}`)
+export async function oeffne(profil, viewport = { width: 820, height: 1180 }) {
+  const c = await chromium.launchPersistentContext(profil, { viewport, hasTouch: true, acceptDownloads: true })
+  const p = c.pages()[0] ?? (await c.newPage())
+  p.setDefaultTimeout(8000)
+  p.on('console', (m) => m.type() === 'error' && console.log('KONSOLE', m.text()))
+  p.on('pageerror', (e) => console.log('SEITENFEHLER', e.message))
+  await p.goto(URL)
+  return { c, p }
+}
+export const db = (p, store) => p.evaluate((s) => new Promise((ja) => { const r = indexedDB.open('fotobuch'); r.onsuccess = () => { const g = r.result.transaction(s).objectStore(s).getAll(); g.onsuccess = () => { r.result.close(); ja(g.result) } } }), store)
+const knopf = (p, name, o = {}) => p.getByRole('button', { name, ...o })
+
+if (process.argv[1].endsWith('durchlauf.mjs')) {
+  rmSync('testdaten/profil', { recursive: true, force: true })
+  const { c, p } = await oeffne('testdaten/profil')
+  await p.screenshot({ path: 'testdaten/s1-widmung.png' })
+  await knopf(p, 'Zum Regal').click()
+  await knopf(p, 'Trotzdem hier weiter').click()
+  await knopf(p, 'Band 1 anlegen').click()
+  await p.getByLabel('Titel').fill('Süden')
+  await p.getByLabel('Name').first().fill('Portugal')
+  await knopf(p, 'Weiteren Urlaub hinzufügen').click()
+  await p.getByLabel('Name').nth(1).fill('Venedig')
+  await p.screenshot({ path: 'testdaten/s2-anlegen.png' })
+  await knopf(p, 'Band anlegen', { exact: true }).click()
+  const lade = async (n, dateien) => {
+    await p.locator('.meldung').waitFor({ state: 'detached' })
+    await p.locator('input[type=file]').nth(n).setInputFiles(dateien)
+    await p.locator('progress').waitFor({ state: 'attached' })
+    await p.locator('progress').waitFor({ state: 'detached', timeout: 60000 })
+    const t = await p.locator('.dialog, .meldung').first().innerText()
+    const v = knopf(p, 'Verstanden')
+    if (await v.count()) await v.click()
+    return t.replace(/\n+/g, ' ')
+  }
+  let t = Date.now()
+  const u1 = bilder('urlaub1')
+  console.log(await lade(0, u1.slice(0, 50)))
+  console.log(await lade(0, u1.slice(40)), '(10 doppelt erwartet)')
+  console.log(await lade(1, bilder('urlaub2')), Date.now() - t, 'ms')
+  await p.screenshot({ path: 'testdaten/s3-fotos.png' })
+  // Datum von Hand für ein Foto
+  await p.locator('.hinweis .mini').first().click()
+  await p.getByLabel('Aufnahmezeit').fill('2026-07-04T10:00')
+  await knopf(p, 'Datum speichern').click()
+  const f = await db(p, 'fotos')
+  console.log('Fotos', f.length, 'ohne Datum', f.filter((x) => !x.aufnahme).length, 'hoch', f.filter((x) => x.hoehe > x.breite).length)
+  await knopf(p, 'Weiter zum Auswählen').click()
+  await p.locator('.buehne img').waitFor()
+  await knopf(p, 'Ja', { exact: true }).click()
+  await knopf(p, 'Nein', { exact: true }).click()
+  await knopf(p, 'Rückgängig').click()
+  // Wischen nach rechts = Ja
+  const b = await p.locator('.buehne').boundingBox()
+  await p.mouse.move(b.x + 300, b.y + 300); await p.mouse.down(); await p.mouse.move(b.x + 380, b.y + 300, { steps: 4 }); await p.mouse.move(b.x + 480, b.y + 300, { steps: 4 })
+  await p.screenshot({ path: 'testdaten/s4-wischen.png' }); await p.mouse.up()
+  const e1 = (await db(p, 'fotos')).filter((x) => x.entscheidung !== 'offen').map((x) => x.entscheidung)
+  console.log('nach Ja, Nein, Rückgängig, Wischen:', e1.join())
+  for (let i = 0; i < 40 && !(await p.locator('.leiste.gruppe').count()); i++) await knopf(p, 'Nächstes Foto').click()
+  await knopf(p, /Vergleichen/).click()
+  await p.locator('.zoombild img').nth(1).waitFor()
+  await p.locator('.zoombild').first().dblclick()
+  await p.screenshot({ path: 'testdaten/s5-vergleich.png' })
+  await knopf(p, 'Fertig').click()
+  const stelle = await p.locator('.buehne .info').textContent()
+  await c.close()
+  const n = await oeffne('testdaten/profil', { width: 1180, height: 820 })
+  await n.p.locator('.buehne img').waitFor()
+  console.log('Neustart an derselben Stelle:', stelle === (await n.p.locator('.buehne .info').textContent()), stelle)
+  await n.p.screenshot({ path: 'testdaten/s6-quer.png' })
+  await n.c.close()
+}
