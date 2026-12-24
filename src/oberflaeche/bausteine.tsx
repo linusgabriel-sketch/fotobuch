@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { zeichneSeite, type Bildquelle } from '../buch/zeichne'
 import type { Seitenbild } from '../buch/seite'
 import { holeBild, type Bildart } from '../daten/db'
@@ -188,10 +188,9 @@ export function SeitenCanvas({ bild, breite, art }: { bild: Seitenbild; breite: 
 
 /** Misst die Größe eines Elements laufend mit */
 export function useGroesse<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
   const [g, setG] = useState({ b: 0, h: 0 })
-  useEffect(() => {
-    const el = ref.current
+  // Als Funktion, damit auch später erscheinende Elemente gemessen werden
+  const ref = useCallback((el: T | null) => {
     if (!el) return
     const o = new ResizeObserver(() => setG({ b: el.clientWidth, h: el.clientHeight }))
     o.observe(el)

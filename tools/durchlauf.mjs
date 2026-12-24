@@ -4,8 +4,8 @@ import { readdirSync, rmSync } from 'node:fs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 export const URL = 'http://localhost:4173/'
 export const bilder = (u) => readdirSync(`testdaten/${u}`).map((f) => `testdaten/${u}/${f}`)
-export async function oeffne(profil, viewport = { width: 820, height: 1180 }) {
-  const c = await chromium.launchPersistentContext(profil, { viewport, hasTouch: true, acceptDownloads: true })
+export async function oeffne(profil, viewport = { width: 820, height: 1180 }, sw = false) {
+  const c = await chromium.launchPersistentContext(profil, { viewport, hasTouch: true, acceptDownloads: true, serviceWorkers: sw ? 'allow' : 'block' })
   const p = c.pages()[0] ?? (await c.newPage())
   p.setDefaultTimeout(8000)
   p.on('console', (m) => m.type() === 'error' && console.log('KONSOLE', m.text()))

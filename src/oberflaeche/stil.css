@@ -109,7 +109,9 @@ progress { width: 100%; height: 12px; accent-color: var(--akzent); }
 .seite .fotoplatz { position: absolute; border: 0; background: none; padding: 0; display: flex; align-items: flex-end; justify-content: flex-end; }
 .seite .fotoplatz.an { outline: 4px solid var(--akzent); outline-offset: -4px; }
 .seite .fotoplatz.quelle { outline: 4px dashed var(--warn); outline-offset: -4px; }
-.dpi { margin: var(--a1); padding: 1px 7px; border-radius: var(--ecke-klein); font-size: 13px; font-weight: var(--fett); background: var(--warn-ruhig); color: var(--warn); pointer-events: none; }
+/* Aufschlag und Werkzeuge: hochkant untereinander, quer nebeneinander */
+.tisch { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dpi { white-space: nowrap; flex: none; margin: var(--a1); padding: 1px 7px; border-radius: var(--ecke-klein); font-size: 13px; font-weight: var(--fett); background: var(--warn-ruhig); color: var(--warn); pointer-events: none; }
 .dpi.rot { background: var(--fehler); color: var(--auf-akzent); }
 .dpi.gut { background: var(--gut-ruhig); color: var(--gut); }
 .seite .fahne { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 4px; text-align: center; font-size: 13px; color: var(--fehler); font-weight: var(--fett); }
@@ -135,4 +137,8 @@ input[type='range'] { width: 100%; height: 44px; accent-color: var(--akzent); }
 @media (orientation: landscape) {
   .steuerung { display: flex; background: var(--flaeche); }
   .steuerung .leiste { flex: 1; }
+  .tisch { flex-direction: row; }
+  .tisch .werkzeug { width: 236px; border-top: 0; border-left: 1px solid var(--linie); overflow-y: auto; }
+  .tisch .werkzeug .reihe { flex-wrap: wrap; }
+  .tisch .werkzeug .knopf { flex: 1 0 auto; }
 }

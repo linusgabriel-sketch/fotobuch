@@ -1,0 +1,41 @@
+// Etappe 3 im Browser: baut auf dem Profil von durchlauf.mjs auf
+import { db, oeffne } from './durchlauf.mjs'
+const { c, p } = await oeffne('testdaten/profil')
+const knopf = (name, o = {}) => p.getByRole('button', { name, ...o })
+await p.locator('.kopf').waitFor()
+// Auswahl abkürzen: 110 von 150 auf Ja (direkt in der Datenbank, dann neu laden)
+await p.evaluate(() => new Promise((ja) => { const r = indexedDB.open('fotobuch'); r.onsuccess = () => { const t = r.result.transaction(['fotos', 'baende'], 'readwrite'), b = t.objectStore('baende'), s = t.objectStore('fotos'); s.getAll().onsuccess = (e) => { e.target.result.sort((a, b) => a.name < b.name ? -1 : 1).forEach((f, i) => s.put({ ...f, entscheidung: i % 4 === 3 ? 'nein' : 'ja' })) }; b.getAll().onsuccess = (e) => e.target.result.forEach((x) => b.put({ ...x, buch: null, urlaube: x.urlaube.map((u) => ({ ...u, abschnitte: [] })) })); t.oncomplete = () => { r.result.close(); ja() } } }))
+await p.reload()
+await knopf('Gliedern').click()
+await p.getByText('Hier wechselt der Ort').waitFor()
+await p.screenshot({ path: 'testdaten/g1.png' })
+await knopf(/km weiter/).first().click()
+await p.getByLabel('Ab diesem Foto beginnt der Ort').fill('Faro')
+await knopf('Überschrift speichern').click()
+await knopf('Buch', { exact: true }).click()
+await p.locator('.seite canvas').first().waitFor()
+await p.waitForTimeout(500)
+const zeige = async (n, l) => { await p.locator('.film button').nth(n).click(); await p.waitForTimeout(350); await p.screenshot({ path: `testdaten/${l}.png` }) }
+await zeige(0, 'g2'); await zeige(1, 'g3'); await zeige(3, 'g4'); await zeige(5, 'g5')
+const buch = async () => (await db(p, 'baende'))[0].buch
+const zahl = (b) => { const i = b.flatMap((s) => s.plaetze.map((x) => x.fotoId)).filter(Boolean); return `${b.length} Seiten, ${i.length} Fotos, ${new Set(i).size} verschieden` }
+console.log(zahl(await buch()))
+// Vorlage wechseln
+await p.locator('[data-lage=links] .waehlen').click({ position: { x: 8, y: 8 } })
+await knopf('Vier Fotos').click(); console.log('Vorlage:', await p.locator('.meldung').textContent(), zahl(await buch()))
+await p.locator('[data-lage=links] .fotoplatz').first().click()
+await knopf('Auf Seite danach').click(); console.log('Schieben:', await p.locator('.meldung').textContent(), zahl(await buch()))
+await knopf('Tauschen').click(); await p.locator('.fotoplatz:not(.quelle)').first().click(); console.log('Tausch:', await p.locator('.meldung').textContent(), zahl(await buch()))
+await knopf('Ausschnitt').click(); await p.locator('input[type=range]').fill('2.6'); await p.screenshot({ path: 'testdaten/g6.png' }); await knopf('Übernehmen').click()
+await p.waitForTimeout(300); await p.screenshot({ path: 'testdaten/g7.png' })
+await p.locator('[data-lage=links] .waehlen').click({ position: { x: 8, y: 8 } })
+await knopf('Textseite danach').click()
+await p.locator('textarea').fill('Der erste Abend am Meer. Wir sind einfach sitzen geblieben, bis es dunkel war.\n\nAm nächsten Morgen gab es Pastéis de Nata zum Frühstück.')
+await p.waitForTimeout(300); await p.screenshot({ path: 'testdaten/g8.png' }); await knopf('Fertig').click()
+await knopf('Mehr Seiten').click(); console.log('Mehr Seiten:', zahl(await buch()), 'Hand:', (await buch()).filter((s) => s.hand).length)
+await knopf('Rückgängig').click(); await knopf('Rückgängig').click(); console.log('2x zurück:', zahl(await buch()))
+await p.setViewportSize({ width: 1180, height: 820 }); await p.waitForTimeout(400); await p.screenshot({ path: 'testdaten/g9.png' })
+// Tippflächen
+const klein = await p.evaluate(() => [...document.querySelectorAll('button:not(.waehlen):not(.fotoplatz)')].map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 44 || r.height < 44)).map(([t, r]) => `${t} ${r.width}x${r.height}`))
+console.log('Zu kleine Tippflächen:', klein)
+await c.close()

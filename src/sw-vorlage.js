@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   e.respondWith((async () => {
     const c = await caches.open(CACHE)
-    const treffer = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })
+    const treffer = await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true, ignoreVary: true })
     return treffer ?? fetch(e.request)
   })())
 })

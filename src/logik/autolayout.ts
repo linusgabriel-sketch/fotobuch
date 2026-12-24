@@ -189,6 +189,7 @@ export function autoLayout(band: Band, fotos: Foto[], design: BuchDesign, format
   const fertig = fuelleAuf(seiten, format)
   let meldung: string | null = null
   if (fertig.length > wunsch) meldung = `Für alle Fotos braucht das Buch mindestens ${fertig.length} Seiten statt ${wunsch}.`
+  else if (fertig.length < wunsch) meldung = `Mit ${gewaehlt.length} Fotos lassen sich höchstens ${fertig.length} Seiten füllen.`
   return { seiten: fertig, meldung }
 }
 
