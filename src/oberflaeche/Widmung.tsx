@@ -7,8 +7,16 @@ const FLUG = 'M30 214 C 120 238 262 232 320 182 C 380 136 406 106 406 72 C 406 4
 /** Tanne als eine Fläche: Höhe und halbe Breite, von der Spitze nach unten */
 const RAND: [number, number][] = [[212, 0], [298, 56], [288, 30], [392, 100], [380, 60], [490, 144], [476, 94], [590, 188]]
 const TANNE = `M${[...RAND.map(([y, b]) => [320 + b, y]), ...RAND.slice(1).reverse().map(([y, b]) => [320 - b, y])].map((p) => p.join(' ')).join('L')}Z`
-/** Lichterketten, gepunktet wie die Flugspur. */
-const LICHTER = ['M262 322 Q 336 346 392 302', 'M216 428 Q 340 462 436 392', 'M181 548 Q 340 582 462 506']
+/** Lichterketten, gepunktet wie die Flugspur: y links, y rechts, Zahl der Lichter. Beide Enden sitzen knapp innerhalb der Baumkante. */
+const kante = (y: number) => {
+  const i = RAND.findIndex(([ry, rb], n) => n % 2 === 0 && y >= ry && y <= RAND[n + 1][0] && rb < RAND[n + 1][1])
+  const [[y0, b0], [y1, b1]] = [RAND[i], RAND[i + 1]]
+  return b0 + ((y - y0) / (y1 - y0)) * (b1 - b0)
+}
+const LICHTER = [[336, 316, 5], [434, 408, 8], [548, 510, 13]].flatMap(([yl, yr, n]) => {
+  const xl = 320 - kante(yl) + 8, xr = 320 + kante(yr) - 8
+  return Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [xl + t * (xr - xl), yl + t * (yr - yl) + 4 * t * (1 - t) * (6 + n)] })
+})
 const BODEN = 650
 const streu = (i: number, n: number) => (i * n) % 1
 
@@ -31,7 +39,7 @@ export function Widmung({ zu }: { zu: () => void }) {
         <defs><mask id="spur" maskUnits="userSpaceOnUse" x="-80" y="0" width="720" height="260"><path className="zug" d={FLUG} pathLength="1" fill="none" stroke="#fff" strokeWidth="14" /></mask></defs>
         <rect x="308" y="588" width="24" height={BODEN - 588} fill="#6a4630" />
         <path d={TANNE} fill="#0f7a57" stroke="#0f7a57" strokeWidth="10" strokeLinejoin="round" />
-        <g fill="none" stroke="#f2c14e" strokeWidth="7" strokeLinecap="round" strokeDasharray=".1 21">{LICHTER.map((d) => <path key={d} d={d} />)}</g>
+        <g fill="#f2c14e">{LICHTER.map(([x, y]) => <circle key={x + y} cx={x} cy={y} r="3.6" />)}</g>
         <path d={FLUG} fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeDasharray=".1 9" mask="url(#spur)" />
         <g fill="#fff">
           <path d="M17 0 C17 -2 14 -2.6 11 -2.6 L5 -2.6 L-4 -15 L-8 -15 L-3.5 -2.6 L-10 -2.6 L-13 -6.5 L-16 -6.5 L-14 0 L-16 6.5 L-13 6.5 L-10 2.6 L-3.5 2.6 L-8 15 L-4 15 L5 2.6 L11 2.6 C14 2.6 17 2 17 0Z" />
