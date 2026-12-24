@@ -7,8 +7,8 @@ const FLUG = 'M30 214 C 120 238 262 232 320 182 C 380 136 406 106 406 72 C 406 4
 /** Tanne als eine Fläche: Höhe und halbe Breite, von der Spitze nach unten */
 const RAND: [number, number][] = [[212, 0], [298, 56], [288, 30], [392, 100], [380, 60], [490, 144], [476, 94], [590, 188]]
 const TANNE = `M${[...RAND.map(([y, b]) => [320 + b, y]), ...RAND.slice(1).reverse().map(([y, b]) => [320 - b, y])].map((p) => p.join(' ')).join('L')}Z`
-/** Lichterketten, gepunktet wie die Flugspur. Die Tanne schneidet sie am Rand ab. */
-const LICHTER = ['M262 322 Q 336 346 392 302', 'M216 428 Q 340 462 436 392', 'M181 548 Q 344 582 476 497']
+/** Lichterketten, gepunktet wie die Flugspur. */
+const LICHTER = ['M262 322 Q 336 346 392 302', 'M216 428 Q 340 462 436 392', 'M181 548 Q 340 582 462 506']
 const BODEN = 650
 const streu = (i: number, n: number) => (i * n) % 1
 
@@ -28,10 +28,10 @@ export function Widmung({ zu }: { zu: () => void }) {
         <Knopf art="haupt" onClick={zu}>{WIDMUNG.knopf}</Knopf>
       </div>
       <svg className="baum" viewBox={`0 0 640 ${BODEN}`} role="img" aria-label="Ein Weihnachtsbaum mit Lichterkette, darüber fliegt ein Flugzeug ein Herz">
-        <defs><clipPath id="tanne"><path d={TANNE} /></clipPath><mask id="spur" maskUnits="userSpaceOnUse" x="-80" y="0" width="720" height="260"><path className="zug" d={FLUG} pathLength="1" fill="none" stroke="#fff" strokeWidth="14" /></mask></defs>
+        <defs><mask id="spur" maskUnits="userSpaceOnUse" x="-80" y="0" width="720" height="260"><path className="zug" d={FLUG} pathLength="1" fill="none" stroke="#fff" strokeWidth="14" /></mask></defs>
         <rect x="308" y="588" width="24" height={BODEN - 588} fill="#6a4630" />
         <path d={TANNE} fill="#0f7a57" stroke="#0f7a57" strokeWidth="10" strokeLinejoin="round" />
-        <g clipPath="url(#tanne)" fill="none" stroke="#f2c14e" strokeWidth="7" strokeLinecap="round" strokeDasharray=".1 21">{LICHTER.map((d) => <path key={d} d={d} />)}</g>
+        <g fill="none" stroke="#f2c14e" strokeWidth="7" strokeLinecap="round" strokeDasharray=".1 21">{LICHTER.map((d) => <path key={d} d={d} />)}</g>
         <path d={FLUG} fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeDasharray=".1 9" mask="url(#spur)" />
         <g fill="#fff">
           <path d="M17 0 C17 -2 14 -2.6 11 -2.6 L5 -2.6 L-4 -15 L-8 -15 L-3.5 -2.6 L-10 -2.6 L-13 -6.5 L-16 -6.5 L-14 0 L-16 6.5 L-13 6.5 L-10 2.6 L-3.5 2.6 L-8 15 L-4 15 L5 2.6 L11 2.6 C14 2.6 17 2 17 0Z" />

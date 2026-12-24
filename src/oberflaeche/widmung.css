@@ -5,7 +5,7 @@
 .widmung p { font-size: 22px; line-height: 1.45; text-wrap: pretty; }
 .widmung h2 { font-size: 26px; font-weight: 800; line-height: 1.35; margin-top: var(--a1); }
 .widmung .knopf { margin-top: var(--a2); padding: 0 var(--a5); }
-.widmung .baum { position: relative; display: block; width: min(100%, 600px, 51vh); margin: 0 auto; overflow: visible; }
+.widmung .baum { position: relative; display: block; width: min(100%, 570px, 48vh); margin: 0 auto; overflow: visible; }
 .widmung .brett { position: absolute; left: 0; right: 0; bottom: 0; height: calc(56px + env(safe-area-inset-bottom)); background: linear-gradient(#2a2a2e 14px, #000 14px); }
 .widmung .zug { stroke-dasharray: 1; animation: ziehen 6s linear both; }
 .schnee i { position: absolute; top: -6px; border-radius: 50%; background: #fff; opacity: .55; animation: schneien linear infinite; }
