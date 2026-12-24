@@ -1,0 +1,12 @@
+node_modules
+dist
+testdaten
+*.log
+# Nie Fotos ins Repository
+*.jpg
+*.jpeg
+*.heic
+*.HEIC
+*.JPG
+*.zip
+.DS_Store

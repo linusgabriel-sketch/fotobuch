@@ -1,0 +1,45 @@
+/* Thema der App-Oberfläche. Einzige Stelle für Farben, Schrift, Abstände und Ecken.
+   Das Aussehen des Buchs steht getrennt davon in src/buch/design. */
+:root {
+  --schrift: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --text-klein: 14px;
+  --text-normal: 17px;
+  --text-gross: 22px;
+  --text-titel: 30px;
+  --fett: 600;
+
+  --grund: #f6f6f7;
+  --flaeche: #ffffff;
+  --flaeche-ruhig: #ecedef;
+  --tinte: #1d2025;
+  --leise: #5d636c;
+  --linie: #d9dbdf;
+  --akzent: #2b5b75;
+  --akzent-ruhig: #e3edf2;
+  --auf-akzent: #ffffff;
+  --gut: #23754a;
+  --gut-ruhig: #e2f2e9;
+  --warn: #8a5a00;
+  --warn-ruhig: #fdf0d2;
+  --fehler: #b3261e;
+  --fehler-ruhig: #fbe6e4;
+  --bildgrund: #26292e;
+  --auf-bild: #ffffff;
+  --schleier: rgb(20 22 26 / 45%);
+  --regalbrett: #b9b3a7;
+
+  --a1: 4px;
+  --a2: 8px;
+  --a3: 12px;
+  --a4: 16px;
+  --a5: 24px;
+  --a6: 36px;
+  --tipp: 48px;
+  --ecke: 10px;
+  --ecke-klein: 5px;
+  --schatten: 0 2px 10px rgb(20 22 26 / 14%);
+  --spalte: 720px;
+  --miniatur: 116px;
+  --ruecken-breite: 62px;
+  --ruecken-mm: 1.05px;
+}
