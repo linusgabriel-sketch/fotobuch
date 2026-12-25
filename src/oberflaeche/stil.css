@@ -87,10 +87,20 @@ progress { width: 100%; height: 12px; accent-color: var(--akzent); }
 .mini.ohne { outline: 4px solid var(--warn); outline-offset: -4px; }
 .trenner { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--a2); border-top: 2px solid var(--akzent); padding-top: var(--a2); }
 
+/* Gliedern: Fotos verschieben */
+.ziehbar .mini { -webkit-touch-callout: none; }
+.mini.gezogen { opacity: .25; }
+.mini.vor::after, .mini.nach::after { content: ''; position: absolute; top: 0; bottom: 0; width: 8px; background: var(--akzent); box-shadow: 0 0 0 3px var(--grund); }
+.mini.vor::after { left: 0; } .mini.nach::after { right: 0; }
+.schwebend { position: fixed; z-index: 25; width: var(--miniatur); height: var(--miniatur); transform: translate(-50%, -60%) scale(1.08); pointer-events: none; border-radius: var(--ecke); overflow: hidden; outline: 3px solid var(--akzent); }
+.schwebend img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 /* Auswählen */
 .buehne { flex: 1; min-height: 0; position: relative; background: var(--bildgrund); overflow: hidden; touch-action: none; }
 .buehne img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .buehne .info { position: absolute; left: var(--a3); bottom: var(--a3); color: var(--auf-bild); background: var(--schleier); border-radius: var(--ecke-klein); padding: var(--a1) var(--a3); font-size: var(--text-klein); pointer-events: none; }
+.buehne .aendern { position: absolute; right: var(--a3); bottom: var(--a3); display: flex; gap: var(--a2); }
+.buehne .aendern .knopf { background: var(--schleier); }
 .buehne .urteil { position: absolute; top: var(--a4); padding: var(--a2) var(--a4); border-radius: var(--ecke); color: var(--auf-akzent); font-weight: var(--fett); font-size: var(--text-gross); pointer-events: none; }
 .buehne .leer { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--a4); color: var(--auf-bild); text-align: center; padding: var(--a5); }
 .leiste { display: flex; gap: var(--a2); padding: var(--a2) var(--a3); background: var(--flaeche); flex: none; align-items: center; }
@@ -131,6 +141,22 @@ progress { width: 100%; height: 12px; accent-color: var(--akzent); }
 .zuschnitt { position: relative; overflow: hidden; touch-action: none; background: var(--bildgrund); margin: 0 auto; }
 .zuschnitt .darueber { position: absolute; pointer-events: none; }
 .zuschnitt img { position: absolute; max-width: none; transform-origin: 0 0; }
+/* Zuschneiden und drehen */
+.bearbeiten { position: relative; margin: var(--a4) auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bearbeiten .flaeche { position: absolute; inset: 0; overflow: hidden; background: var(--bildgrund); }
+.bearbeiten img { position: absolute; left: 50%; top: 50%; max-width: none; }
+.bearbeiten .schatten { position: absolute; box-shadow: 0 0 0 4000px rgb(0 0 0 / 62%); }
+.bearbeiten .schnitt { position: absolute; outline: 2px solid var(--akzent); cursor: move; background: linear-gradient(90deg, transparent 33.2%, rgb(255 255 255 / 45%) 33.2% 33.5%, transparent 33.5% 66.5%, rgb(255 255 255 / 45%) 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, rgb(255 255 255 / 45%) 33.2% 33.5%, transparent 33.5% 66.5%, rgb(255 255 255 / 45%) 66.5% 66.8%, transparent 66.8%); }
+.griff { position: absolute; width: 44px; height: 44px; display: block; }
+.griff::after { content: ''; position: absolute; background: var(--akzent); box-shadow: 0 0 0 1px rgb(0 0 0 / 40%); }
+.griff.nw, .griff.n, .griff.no { top: -22px; } .griff.sw, .griff.s, .griff.so { bottom: -22px; }
+.griff.nw, .griff.w, .griff.sw { left: -22px; } .griff.no, .griff.o, .griff.so { right: -22px; }
+.griff.n, .griff.s { left: 22px; right: 22px; width: auto; cursor: ns-resize; } .griff.w, .griff.o { top: 22px; bottom: 22px; height: auto; cursor: ew-resize; }
+.griff.nw, .griff.so { cursor: nwse-resize; } .griff.no, .griff.sw { cursor: nesw-resize; }
+.griff.nw::after, .griff.no::after, .griff.so::after, .griff.sw::after { inset: 13px; border-radius: 50%; }
+.griff.n::after, .griff.s::after { left: calc(50% - 14px); width: 28px; top: 19px; height: 6px; border-radius: 3px; }
+.griff.w::after, .griff.o::after { top: calc(50% - 14px); height: 28px; left: 19px; width: 6px; border-radius: 3px; }
+
 input[type='range'] { width: 100%; height: 44px; accent-color: var(--akzent); }
 .zweispaltig { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--a5); align-items: start; }
 

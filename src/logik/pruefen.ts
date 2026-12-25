@@ -21,7 +21,7 @@ export function pruefe(k: Buchkontext): Befund[] {
   const imBuch = new Set(buch.flatMap((s) => s.plaetze.map((p) => p.fotoId)))
   const ohne = [...k.fotos.values()].filter((f) => f.entscheidung === 'ja' && !imBuch.has(f.id))
   if (ohne.length) aus.push({ stufe: 'rot', titel: `${ohne.length === 1 ? '1 gewähltes Foto' : `${ohne.length} gewählte Fotos`} ohne Platz`, text: 'Tippe im Buch auf „Neu anordnen“.', ziel: { zu: 'buch' } })
-  const undatiert = [...k.fotos.values()].filter((f) => f.entscheidung === 'ja' && !f.aufnahme)
+  const undatiert = [...k.fotos.values()].filter((f) => f.entscheidung === 'ja' && !f.aufnahme && f.rang == null)
   if (undatiert.length) aus.push({ stufe: 'gelb', titel: `${undatiert.length === 1 ? '1 gewähltes Foto' : `${undatiert.length} gewählte Fotos`} ohne Datum`, text: 'Sie stehen am Ende ihres Urlaubs, bis du ein Datum setzt.', ziel: { zu: 'fotos' } })
 
   const leere = buch.map((s, i) => ({ s, i })).filter(({ s }) => s.vorlageId === LEER)

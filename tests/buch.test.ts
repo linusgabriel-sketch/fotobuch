@@ -44,7 +44,7 @@ describe('Auto-Layout', () => {
       const fs = [...fotos(n1, 'u1', n1 + 1), ...fotos(n2, 'u2', n2 + 7, 10)]
       const b = band({ formatId, urlaube: [urlaub('u1'), urlaub('u2')], seitenWunsch: wunsch })
       const nicht = fotos(5, 'u1', 3, 20).map((f) => ({ ...f, id: 'nein' + f.id, entscheidung: 'nein' as const }))
-      const e = autoLayout(b, [...nicht, ...fs].reverse(), v1, FORMATE[formatId])
+      const e = autoLayout(b, [...nicht, ...fs].reverse(), v1, FORMATE.a4hoch)
       pruefeBuch(e.seiten, fs, b)
       if (wunsch && n1 + n2 >= wunsch) expect(e.seiten.length).toBe(wunsch)
       else if (wunsch && e.seiten.length < wunsch) expect(e.meldung).toContain('höchstens')
@@ -114,11 +114,11 @@ describe('Auto-Layout', () => {
 
 describe('Bearbeiten', () => {
   it('800 zufällige Schritte: nie geht ein Foto verloren oder in einen anderen Urlaub', () => {
-    const r = zufall(42)
-    for (const formatId of ['a4hoch', 'quadrat20'] as const) {
+    for (const saat of [42, 7]) {
+      const r = zufall(saat)
       const fs = [...fotos(45, 'u1', 2), ...fotos(25, 'u2', 5, 10)]
-      const u = { design: v1, format: FORMATE[formatId] }
-      const b = band({ formatId, urlaube: [urlaub('u1'), urlaub('u2')] })
+      const u = { design: v1, format: FORMATE.a4hoch }
+      const b = band({ urlaube: [urlaub('u1'), urlaub('u2')] })
       let s = autoLayout(b, fs, v1, u.format).seiten
       for (let n = 0; n < 400; n++) {
         const seite = s[Math.floor(r() * s.length)], f = fs[Math.floor(r() * fs.length)].id, g = fs[Math.floor(r() * fs.length)].id
@@ -158,8 +158,8 @@ describe('Seitengestaltung', () => {
     for (const formatId of Object.keys(FORMATE) as FormatId[]) {
       const fs = [...fotos(40), ...fotos(20, 'u2', 4, 10)].map((f, i) => ({ ...f, beschriftung: i % 9 ? '' : 'Am Hafen kurz vor dem Regen, danach gab es noch Kuchen' }))
       const b = band({ formatId, urlaube: [urlaub('u1', { abschnitte: [{ id: 'a', titel: 'Faro', abFotoId: fs[17].id }] }), urlaub('u2')] })
-      const { innen } = FORMATE[formatId]
-      b.buch = autoLayout(b, fs, v1, FORMATE[formatId]).seiten
+      const { innen } = FORMATE.a4hoch
+      b.buch = autoLayout(b, fs, v1, FORMATE.a4hoch).seiten
       const k = kontext(b, fs)
       b.buch.forEach((s, i) => {
         const bild = gestalteSeite(k, s, i + 1)

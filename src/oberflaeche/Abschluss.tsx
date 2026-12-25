@@ -55,7 +55,6 @@ export function Abschluss({ springe }: { springe: (z: Ziel) => void }) {
       </section>
       <section className="karte">
         <h2>2. Exportieren</h2>
-        {!format.geprueft && <p className="hinweis warn">Das Format {format.name} ist noch nicht am dm-Editor geprüft. Teste es zuerst mit den Testseiten.</p>}
         <p className="leise">{innen} Bilder für innen und eins für das Cover, {DRUCK.dpi} dpi. Das dauert ein paar Minuten. Lass die App dabei geöffnet.</p>
         <Knopf art="haupt" disabled={!seiten} onClick={exportiere}>Seiten exportieren</Knopf>
         <Ausgabe auftrag={band.id} name={`${bandDateiname(band)} Druck`} stand={band.geaendert} seiten={seiten} marke={marke} nachher={() => setHinweis(true)} />

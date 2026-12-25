@@ -75,9 +75,8 @@ describe('Preis', () => {
     expect(preisCent(26, FORMATE.a4hoch)).toBe(1080)
     expect(preisText(100, FORMATE.a4hoch)).toBe('42,25 €')
   })
-  it('ungeprüfte Formate zeigen keinen Preis', () => {
-    expect(preisText(24, FORMATE.a4quer)).toBe('Preis bei dm prüfen')
-    expect(preisText(24, FORMATE.quadrat20)).toBe('Preis bei dm prüfen')
+  it('ohne bekannten Preis wird keiner erfunden', () => {
+    expect(preisText(24, { ...FORMATE.a4hoch, preis: null })).toBe('Preis bei dm prüfen')
   })
 })
 

@@ -8,7 +8,7 @@ import { ANBIETER } from '../druck'
 import { testseite } from '../druck/testseiten'
 import { DRUCK, FORMATE, type FormatId } from '../konfig/formate'
 import { leseMetadaten } from '../import/import'
-import { ladeBild, neueFlaeche, type GeladenesBild } from '../import/bild'
+import { ladeBild, neueFlaeche, wendeAn, type GeladenesBild } from '../import/bild'
 import { buchkontext } from '../logik/kontext'
 import { Abgebrochen, type Exportbericht, type Steuerung } from '../arbeit/typen'
 import { exifBlock } from './exif'
@@ -106,7 +106,7 @@ export async function exportiereBand(bandId: string, s: Steuerung): Promise<Expo
         const blob = await holeBild('originale', id)
         if (!blob) throw new Error(`Das Original von „${f.name}“ fehlt.`)
         const drehung = blob.type === 'image/jpeg' ? (await leseMetadaten(await blob.slice(0, 262144).arrayBuffer())).drehung : 1
-        const b = await ladeBild(blob, drehung)
+        const b = wendeAn(await ladeBild(blob, drehung), f.bearbeitung)
         offen = b
         if (Math.abs(b.breite / b.hoehe - f.breite / f.hoehe) > 0.02) throw new Error(`„${f.name}“ wurde falsch gedreht geladen.`)
         return b

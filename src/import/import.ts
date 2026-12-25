@@ -1,6 +1,7 @@
 import exifr from 'exifr/dist/full.esm.mjs'
 import { holeFotos, speichereNeuesFoto } from '../daten/db'
 import { REGELN } from '../konfig/regeln'
+import { rohmasse } from '../logik/bearbeitung'
 import { exifZeit } from '../logik/zeit'
 import { neueId, type Foto } from '../modell/typen'
 import { Abgebrochen, istVoll, type Importbericht, type Steuerung } from '../arbeit/typen'
@@ -34,7 +35,7 @@ export async function importiere(bandId: string, urlaubId: string, dateien: File
   // iPadOS wandelt HEIC bei jedem Laden neu um: gleiche Aufnahme auch an Zeit mit Sekundenbruchteil und Name erkennen
   const kennung = (f: Pick<Foto, 'aufnahme' | 'subsek' | 'name' | 'breite' | 'hoehe'>) =>
     f.aufnahme && f.subsek ? [f.aufnahme, f.subsek, f.name, f.breite, f.hoehe].join('|') : null
-  const kennungen = new Set(vorhanden.map(kennung))
+  const kennungen = new Set(vorhanden.map((f) => kennung({ ...f, ...rohmasse(f) })))
   for (let i = 0; i < dateien.length; i++) {
     if (s.abgebrochen()) break
     const datei = dateien[i]

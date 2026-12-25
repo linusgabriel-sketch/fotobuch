@@ -110,6 +110,11 @@ export function Ebenen() {
 class Bildlager {
   private lager = new Map<string, Promise<string | null>>()
   constructor(private art: Bildart, private max: number) {}
+  vergiss(id: string) {
+    const u = this.lager.get(id)
+    this.lager.delete(id)
+    void u?.then((x) => x && setTimeout(() => URL.revokeObjectURL(x), 10_000))
+  }
   url(id: string) {
     let p = this.lager.get(id)
     if (p) this.lager.delete(id)
@@ -129,15 +134,22 @@ export const bildUrl = (art: Schauart, id: string) => lager[art].url(id)
 
 export function Bild({ id, art = 'miniaturen', style }: { id: string; art?: Schauart; style?: React.CSSProperties }) {
   const [url, setUrl] = useState<{ id: string; u: string | null } | null>(null)
+  const stand = bildstand.nutze()
   useEffect(() => {
     let aktiv = true
     void bildUrl(art, id).then((u) => aktiv && setUrl({ id, u }))
     return () => { aktiv = false }
-  }, [id, art])
+  }, [id, art, stand])
   return url?.u && url.id === id ? <img src={url.u} alt="" draggable={false} style={style} decoding="async" /> : null
 }
 
 const geladen = { miniaturen: new Map<string, Promise<HTMLImageElement | null>>(), vorschauen: new Map<string, Promise<HTMLImageElement | null>>() }
+/** Zählt hoch, wenn ein Foto bearbeitet wurde, damit alle Ansichten es neu laden */
+const bildstand = speicher(0)
+export function bildNeu(id: string) {
+  for (const a of ['miniaturen', 'vorschauen'] as const) { lager[a].vergiss(id); geladen[a].delete(id) }
+  bildstand.setze(bildstand.lies() + 1)
+}
 function ladeElement(art: Schauart, id: string) {
   const m = geladen[art]
   let p = m.get(id)
@@ -157,6 +169,7 @@ function ladeElement(art: Schauart, id: string) {
 /** Zeichnet eine Buchseite mit derselben Funktion wie der Export, nur mit Vorschaubildern. */
 export function SeitenCanvas({ bild, breite, art }: { bild: Seitenbild; breite: number; art: Schauart }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const stand = bildstand.nutze()
   const [sichtbar, setSichtbar] = useState(art === 'vorschauen')
   useEffect(() => {
     if (sichtbar) return
@@ -182,7 +195,7 @@ export function SeitenCanvas({ bild, breite, art }: { bild: Seitenbild; breite: 
       await zeichneSeite(c.getContext('2d')!, bild, px, 0, 0, (id) => bilder.get(id) ?? null, { platzhalter: true, abgebrochen: () => !aktiv })
     })()
     return () => { aktiv = false }
-  }, [bild, breite, art, sichtbar])
+  }, [bild, breite, art, sichtbar, stand])
   return <canvas ref={ref} />
 }
 

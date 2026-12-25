@@ -1,5 +1,7 @@
 import { exifBlock } from '../export/exif'
 import { JpegSchreiber } from '../export/jpeg'
+import { fuellfaktor, gedreht } from '../logik/bearbeitung'
+import type { Bearbeitung } from '../modell/typen'
 
 type Flaeche = OffscreenCanvas | HTMLCanvasElement
 type Ctx2d = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
@@ -70,6 +72,26 @@ async function ladeUeberElement(blob: Blob): Promise<GeladenesBild> {
   img.src = url
   try { await img.decode() } catch { URL.revokeObjectURL(url); throw new Bildfehler('Dieses Bild kann der Browser nicht lesen') }
   return { bild: img, breite: img.naturalWidth, hoehe: img.naturalHeight, frei: () => { URL.revokeObjectURL(url); img.src = '' } }
+}
+
+/** Dreht und schneidet ein geladenes Bild. Gibt die Vorlage danach frei. */
+export function wendeAn(q: GeladenesBild, b: Bearbeitung | null | undefined): GeladenesBild {
+  if (!b) return q
+  try {
+    const { breite: B, hoehe: H } = gedreht(q.breite, q.hoehe, b.drehung)
+    const s = fuellfaktor(B, H, b.winkel), { schnitt } = b
+    const zb = (B * schnitt.b) / s, zh = (H * schnitt.h) / s
+    // Canvas-Grenze von Safari einhalten; das reicht auch für eine ganze Seite in 300 dpi
+    const f = Math.min(1, Math.sqrt(16_000_000 / (zb * zh)))
+    const { c, ctx } = neueFlaeche(Math.max(1, Math.round(zb * f)), Math.max(1, Math.round(zh * f)))
+    ctx.imageSmoothingQuality = 'high'
+    ctx.scale(c.width / (B * schnitt.b), c.height / (H * schnitt.h))
+    ctx.translate(B / 2 - schnitt.x * B, H / 2 - schnitt.y * H)
+    ctx.rotate(((b.drehung + b.winkel) * Math.PI) / 180)
+    ctx.scale(s, s)
+    ctx.drawImage(q.bild, -q.breite / 2, -q.hoehe / 2, q.breite, q.hoehe)
+    return { bild: c, breite: c.width, hoehe: c.height, frei: () => { c.width = c.height = 1 } }
+  } finally { q.frei() }
 }
 
 /** Verkleinerte JPG-Fassung */

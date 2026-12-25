@@ -1,4 +1,4 @@
-# Fotobuch
+# Fernweh
 
 Web-App fürs iPad: aus Urlaubsfotos werden Fotobuch-Bände im gleichen Design, als fertige Doppelseiten für das dm-Fotobuch. Alle Fotos bleiben auf dem Gerät, es gibt keinen Server und kein Konto.
 
@@ -7,7 +7,7 @@ Web-App fürs iPad: aus Urlaubsfotos werden Fotobuch-Bände im gleichen Design, 
 | Was | Datei |
 | --- | --- |
 | Widmung beim ersten Start | `src/konfig/widmung.ts` |
-| Buchformate, Druckmaße, Rückenbreite, Preise | `src/konfig/formate.ts` |
+| Druckmaße (A4 Hoch), Rückenbreite, Preise | `src/konfig/formate.ts` |
 | Faustregeln (Fotos je Seite, dpi-Grenzen, Gruppen) | `src/konfig/regeln.ts` |
 | Aussehen der App | `src/oberflaeche/thema.css` |
 | Aussehen des Buchs (alle Maße) | `src/buch/design/v1.ts` |
@@ -33,8 +33,12 @@ npm test
 npm run build && npm run preview
 ```
 
-Browser-Durchläufe gegen `npm run preview` (Port 4173, braucht Playwright): `npx tsx tools/testbilder.ts`, dann `node tools/durchlauf.mjs`, `durchlauf-buch.mjs`, `durchlauf-export.mjs` und `pruefe-robustheit.mjs`.
+Browser-Durchläufe gegen `npm run preview` (Port 4173, braucht Playwright): `npx tsx tools/testbilder.ts`, dann `node tools/durchlauf.mjs`, `durchlauf-buch.mjs`, `durchlauf-export.mjs` `pruefe-robustheit.mjs` und `pruefe-bearbeiten.mjs`.
 
 Probeband mit allen Vorlagen: `python3 -I tools/probebilder.py testdaten/probe`, dann `node tools/probeband.mjs`.
+
+Fotos zuschneiden und drehen ändert nie das Original: `Foto.bearbeitung` beschreibt die Schritte, `src/import/bild.ts` wendet sie an. Von Hand verschobene Fotos haben einen `rang`.
+
+Die App hieß zuerst „Fotobuch“. Datenbank, Repository und Adresse behalten den Namen: Eine Umbenennung würde die Fotos auf dem iPad unerreichbar machen.
 
 Schriften: Unbounded und Inter Tight, beide SIL Open Font License 1.1, Lizenzen in `src/buch/schriften/v1/`.

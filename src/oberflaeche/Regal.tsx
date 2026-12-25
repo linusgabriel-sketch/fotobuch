@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AKTUELLES_DESIGN, designVon } from '../buch/design'
 import { titelText } from '../buch/seite'
 import { holeBaende, setzeMerker, speichereBand } from '../daten/db'
-import { FORMATE, STANDARD_FORMAT, type FormatId } from '../konfig/formate'
+import { FORMATE, STANDARD_FORMAT } from '../konfig/formate'
 import { REGELN } from '../konfig/regeln'
 import { MITTE, neueId, type Band, type Urlaub } from '../modell/typen'
 import { arbeite, Dialog, Feld, fehlertext, Knopf, mb, melde, sage } from './bausteine'
@@ -29,7 +29,7 @@ export function Regal({ oeffne, widmung }: { oeffne: (id: string, neu?: boolean)
         <div className="regal">
           {baende.map((b) => <Ruecken key={b.id} band={b} oeffne={() => oeffne(b.id)} />)}
           <div>
-            <button className="ruecken neu" style={{ height: ruecken(baende.at(-1)?.formatId ?? STANDARD_FORMAT) }} onClick={() => setNeu(true)} aria-label={`Band ${naechste} anlegen`}>
+            <button className="ruecken neu" style={{ height: HOEHE }} onClick={() => setNeu(true)} aria-label={`Band ${naechste} anlegen`}>
               <span className="nr">Band {naechste}</span><span className="titel">Wohin?</span>
             </button>
           </div>
@@ -37,19 +37,19 @@ export function Regal({ oeffne, widmung }: { oeffne: (id: string, neu?: boolean)
         </div>
         {!baende.length && <p className="mitte leise" style={{ textAlign: 'center', marginTop: 'var(--a5)' }}>Tippe auf den leeren Platz und leg euren ersten Band an.</p>}
       </main>
-      {neu && <BandAnlegen nummer={naechste} letzter={baende.at(-1) ?? null} zu={() => setNeu(false)} fertig={(id) => oeffne(id, true)} />}
+      {neu && <BandAnlegen nummer={naechste} zu={() => setNeu(false)} fertig={(id) => oeffne(id, true)} />}
       {menue && <Menue zu={() => setMenue(false)} widmung={widmung} test={() => { setMenue(false); setTest(true) }} wiederhergestellt={() => { setMenue(false); lade() }} />}
       {test && <Testseiten zu={() => setTest(false)} />}
     </div>
   )
 }
 
-const ruecken = (f: FormatId) => `calc(var(--ruecken-mm) * ${FORMATE[f].buch.hoehe})`
+const HOEHE = `calc(var(--ruecken-mm) * ${FORMATE[STANDARD_FORMAT].buch.hoehe})`
 
 function Ruecken({ band, oeffne }: { band: Band; oeffne: () => void }) {
   return (
     <div>
-      <button className="ruecken" style={{ height: ruecken(band.formatId), background: band.farbe }} onClick={oeffne} aria-label={`Band ${band.nummer}: ${band.titel}`}>
+      <button className="ruecken" style={{ height: HOEHE, background: band.farbe }} onClick={oeffne} aria-label={`Band ${band.nummer}: ${band.titel}`}>
         <span className="nr">Band {band.nummer}</span><span className="titel">{titelText(band)}</span>
       </button>
     </div>
@@ -58,18 +58,16 @@ function Ruecken({ band, oeffne }: { band: Band; oeffne: () => void }) {
 
 export const neuerUrlaub = (name = ''): Urlaub => ({ id: neueId(), name, von: null, bis: null, abschnitte: [], titelFotoId: null })
 
-function BandAnlegen({ nummer, letzter, zu, fertig }: { nummer: number; letzter: Band | null; zu: () => void; fertig: (id: string) => void }) {
-  const reihe = letzter?.formatId ?? STANDARD_FORMAT
+function BandAnlegen({ nummer, zu, fertig }: { nummer: number; zu: () => void; fertig: (id: string) => void }) {
   const [titel, setTitel] = useState('')
   const [nr, setNr] = useState(String(nummer))
-  const [format, setFormat] = useState<FormatId>(reihe)
   const [urlaube, setUrlaube] = useState([neuerUrlaub()])
   const setze = (i: number, p: Partial<Urlaub>) => setUrlaube(urlaube.map((u, j) => (j === i ? { ...u, ...p } : u)))
   const lege = async () => {
     const jetzt = new Date().toISOString()
     const band: Band = {
       id: neueId(), nummer: Math.max(1, Math.floor(Number(nr)) || nummer), titel: titel.trim(), jahr: null, jahrAuto: Number((urlaube.at(-1)!.bis ?? urlaube.at(-1)!.von ?? jetzt).slice(0, 4)),
-      formatId: format, designVersion: AKTUELLES_DESIGN,
+      formatId: STANDARD_FORMAT, designVersion: AKTUELLES_DESIGN,
       urlaube: urlaube.map((u) => ({ ...u, name: u.name.trim() || titel.trim() })),
       seitenWunsch: null, buch: null, cover: { foto: { fotoId: null, ausschnitt: MITTE }, route: '', ruecken: null },
       farbe: designVon(AKTUELLES_DESIGN).farben.band, farbeVonHand: false, ortUeberall: false,
@@ -83,13 +81,6 @@ function BandAnlegen({ nummer, letzter, zu, fertig }: { nummer: number; letzter:
         <div style={{ width: 90 }}><Feld name="Band"><input type="number" inputMode="numeric" min={1} value={nr} onChange={(e) => setNr(e.target.value)} /></Feld></div>
         <div style={{ flex: 1 }}><Feld name="Titel"><input value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="Zum Beispiel Portugal" autoComplete="off" /></Feld></div>
       </div>
-      <Feld name="Format">
-        <select value={format} onChange={(e) => setFormat(e.target.value as FormatId)}>
-          {Object.values(FORMATE).map((f) => <option key={f.id} value={f.id}>{f.name}, {f.einband}{f.geprueft ? '' : ' (noch nicht am dm-Editor geprüft)'}</option>)}
-        </select>
-      </Feld>
-      {letzter && format !== reihe && <p className="hinweis warn">Dein letzter Band ist {FORMATE[reihe].name}. Mit einem anderen Format fällt dieser Band im Regal aus der Reihe.</p>}
-      {!FORMATE[format].geprueft && <p className="hinweis warn">Dieses Format ist noch nicht am dm-Editor geprüft. Bestelle erst, wenn die Testseiten dort passen.</p>}
       {urlaube.map((u, i) => (
         <div className="karte" key={u.id}>
           <div className="reihe weit"><h3>Urlaub{urlaube.length > 1 ? ` ${i + 1}` : ''}</h3>{urlaube.length > 1 && <Knopf art="blank" onClick={() => setUrlaube(urlaube.filter((_, j) => j !== i))}>Entfernen</Knopf>}</div>

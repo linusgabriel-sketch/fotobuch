@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import type { Importbericht } from '../arbeit/typen'
-import { sekunden, zeitText } from '../logik/zeit'
+import { zeitText } from '../logik/zeit'
 import type { Foto, Urlaub } from '../modell/typen'
 import { useBand } from './BandKontext'
-import { arbeite, Bild, Dialog, Feld, frage, Knopf, melde, sage } from './bausteine'
+import { arbeite, Bild, Dialog, frage, Knopf, melde, sage } from './bausteine'
 import { vomHomeBildschirm } from './App'
+import { Bearbeiten } from './Bearbeiten'
+import { DatumFeld } from './Datum'
 
 const MARKE = { ja: 'Ja', nein: 'Nein', vielleicht: 'Vielleicht', offen: '' }
 
-export function Miniatur({ foto, an, onClick, marke = true }: { foto: Foto; an?: boolean; onClick?: () => void; marke?: boolean }) {
+export function Miniatur({ foto, an, onClick, marke = true, klasse = '' }: { foto: Foto; an?: boolean; onClick?: () => void; marke?: boolean; klasse?: string }) {
   return (
-    <button type="button" className={`mini ${an ? 'an' : ''} ${foto.aufnahme ? '' : 'ohne'}`} onClick={onClick} aria-label={`Foto ${foto.name}`}>
+    <button type="button" className={`mini ${an ? 'an' : ''} ${foto.aufnahme ? '' : 'ohne'} ${klasse}`} data-foto={foto.id} onClick={onClick} aria-label={`Foto ${foto.name}`}>
       <Bild id={foto.id} />
       {!foto.aufnahme ? <span className="marke warn">Ohne Datum</span>
         : marke && foto.entscheidung !== 'offen' && <span className={`marke ${foto.entscheidung}`}>{MARKE[foto.entscheidung]}</span>}
@@ -35,7 +37,7 @@ export function Fotos({ weiter }: { weiter: () => void }) {
       )}
       {band.urlaube.map((u) => <UrlaubFotos key={u.id} u={u} oeffne={setOffen} />)}
       {fotos.length > 0 && <div><Knopf art="haupt" onClick={weiter}>Weiter zum Auswählen</Knopf></div>}
-      {foto && <FotoDialog key={foto.id} foto={foto} ohne={ohne} zu={() => setOffen(null)} />}
+      {foto && <FotoDialog key={foto.id} foto={foto} zu={() => setOffen(null)} />}
     </div>
   )
 }
@@ -72,23 +74,17 @@ function UrlaubFotos({ u, oeffne }: { u: Urlaub; oeffne: (id: string) => void })
   )
 }
 
-function FotoDialog({ foto, ohne, zu }: { foto: Foto; ohne: Foto[]; zu: () => void }) {
-  const { band, aendereFotos, entferneFotos } = useBand()
-  const u = band.urlaube.find((x) => x.id === foto.urlaubId)
-  const [zeit, setZeit] = useState(foto.aufnahme?.slice(0, 16) ?? (u?.von ? `${u.von}T12:00` : ''))
-  const [alle, setAlle] = useState(false)
-  const andere = ohne.filter((f) => f.urlaubId === foto.urlaubId)
-  const gueltig = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(zeit) && Number.isFinite(sekunden(zeit + ':00'))
+function FotoDialog({ foto, zu }: { foto: Foto; zu: () => void }) {
+  const { entferneFotos } = useBand()
+  const [bearbeiten, setBearbeiten] = useState(false)
+  if (bearbeiten) return <Bearbeiten foto={foto} zu={() => setBearbeiten(false)} />
   return (
     <Dialog titel={foto.name} zu={zu}>
       <div className="zoombild" style={{ height: '38vh', background: 'var(--flaeche-ruhig)' }}><Bild id={foto.id} art="vorschauen" /></div>
       <p className="leise klein">{foto.breite} x {foto.hoehe} Pixel{foto.lat !== null ? ' · mit Ortsangabe' : ''} · {foto.aufnahme ? `${zeitText(foto.aufnahme)}${foto.zeitQuelle === 'hand' ? ' (von Hand gesetzt)' : ''}` : 'Aufnahmezeit unbekannt'}</p>
-      <Feld name="Aufnahmezeit"><input type="datetime-local" value={zeit} onChange={(e) => setZeit(e.target.value.slice(0, 16))} /></Feld>
-      {!foto.aufnahme && andere.length > 1 && (
-        <label className="haken"><input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} />Für alle {andere.length} Fotos ohne Datum in „{u?.name}“ übernehmen</label>
-      )}
+      <DatumFeld foto={foto} fertig={zu} />
       <div className="reihe">
-        <Knopf art="haupt" disabled={!gueltig} onClick={() => { aendereFotos(alle ? andere.map((f) => f.id) : [foto.id], { aufnahme: zeit + ':00', zeitQuelle: 'hand' }); zu() }}>Datum speichern</Knopf>
+        <Knopf onClick={() => setBearbeiten(true)}>Zuschneiden und drehen</Knopf>
         <Knopf onClick={zu}>Schließen</Knopf>
         <Knopf art="gefahr" onClick={async () => {
           if (await frage({ titel: 'Foto entfernen?', text: 'Das Foto verschwindet aus diesem Band. In deiner Fotomediathek bleibt es erhalten.', ja: 'Entfernen', nein: 'Behalten', gefahr: true })) { zu(); await entferneFotos([foto.id]) }

@@ -2,6 +2,15 @@ import type { FormatId } from '../konfig/formate'
 
 export type Entscheidung = 'offen' | 'ja' | 'vielleicht' | 'nein'
 
+/** Drehen und Zuschneiden. Das Original bleibt immer unverändert. */
+export interface Bearbeitung {
+  drehung: 0 | 90 | 180 | 270
+  /** Feines Geraderichten in Grad */
+  winkel: number
+  /** Rahmen als Anteile (0..1) des gedrehten Bildes */
+  schnitt: { x: number; y: number; b: number; h: number }
+}
+
 export interface Foto {
   id: string
   bandId: string
@@ -9,9 +18,14 @@ export interface Foto {
   name: string
   typ: string
   groesse: number
-  /** Pixel des Originals, nach EXIF-Drehung */
+  /** Pixel nach EXIF-Drehung und nach der Bearbeitung */
   breite: number
   hoehe: number
+  /** Pixel des Originals, nur bei bearbeiteten Fotos */
+  roh?: { breite: number; hoehe: number } | null
+  bearbeitung?: Bearbeitung | null
+  /** Von Hand gewählter Platz in der Reihenfolge, gleiche Skala wie die Aufnahmezeit in Sekunden */
+  rang?: number | null
   /** Ortszeit der Aufnahme "2026-07-12T14:03:11" oder null */
   aufnahme: string | null
   /** Bruchteil der Sekunde aus EXIF, für Serienbilder */

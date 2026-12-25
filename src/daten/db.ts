@@ -50,6 +50,7 @@ export const holeBaende = async () => (await (await db()).getAll('baende')).map(
 export const holeBand = async (id: string) => { const b = await (await db()).get('baende', id); return b && ergaenze(b) }
 export const speichereBand = async (b: Band) => { await (await db()).put('baende', b) }
 export const holeFotos = async (bandId: string) => (await db()).getAllFromIndex('fotos', 'band', bandId)
+export const holeFoto = async (id: string) => (await db()).get('fotos', id)
 export const speichereFoto = async (f: Foto) => { await (await db()).put('fotos', f) }
 export const speichereFotos = async (liste: Foto[]) => {
   const tx = (await db()).transaction('fotos', 'readwrite')
@@ -63,6 +64,15 @@ export async function speichereNeuesFoto(f: Foto, original: Blob, vorschau: Blob
   const tx = (await db()).transaction(['fotos', 'originale', 'vorschauen', 'miniaturen'], 'readwrite')
   void tx.objectStore('fotos').put(f)
   void tx.objectStore('originale').put(original, f.id)
+  void tx.objectStore('vorschauen').put(vorschau, f.id)
+  void tx.objectStore('miniaturen').put(miniatur, f.id)
+  await tx.done
+}
+
+/** Bearbeitetes Foto mit neuer Vorschau und Miniatur, gemeinsam oder gar nicht */
+export async function speichereBearbeitung(f: Foto, vorschau: Blob, miniatur: Blob) {
+  const tx = (await db()).transaction(['fotos', 'vorschauen', 'miniaturen'], 'readwrite')
+  void tx.objectStore('fotos').put(f)
   void tx.objectStore('vorschauen').put(vorschau, f.id)
   void tx.objectStore('miniaturen').put(miniatur, f.id)
   await tx.done

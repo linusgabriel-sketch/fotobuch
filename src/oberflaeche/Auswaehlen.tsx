@@ -6,6 +6,8 @@ import type { Entscheidung, Foto } from '../modell/typen'
 import { useBand } from './BandKontext'
 import { Bild, bildUrl, Knopf, useGesten } from './bausteine'
 import { Miniatur } from './Fotos'
+import { Bearbeiten } from './Bearbeiten'
+import { DatumDialog } from './Datum'
 
 const FILTER: ['alle' | Entscheidung, string][] = [['alle', 'Alle'], ['offen', 'Offen'], ['ja', 'Ja'], ['vielleicht', 'Vielleicht'], ['nein', 'Nein']]
 const SCHWELLE = 90
@@ -22,6 +24,7 @@ export function Auswaehlen({ zuFotos }: { zuFotos: () => void }) {
   const [zug, setZug] = useState(0)
   const start = useRef<{ x: number; id: number } | null>(null)
   const [vergleich, setVergleich] = useState(false)
+  const [dialog, setDialog] = useState<'datum' | 'bearbeiten' | null>(null)
   const gruppe = useMemo(() => (foto ? gruppen(imUrlaub).find((g) => g.some((f) => f.id === foto.id)) ?? [] : []), [imUrlaub, foto])
 
   const merke = (p: Partial<typeof band.auswahl>) => aendere((b) => ({ auswahl: { ...b.auswahl, ...p } }), true)
@@ -72,6 +75,10 @@ export function Auswaehlen({ zuFotos }: { zuFotos: () => void }) {
             {zug < -30 && <span className="urteil" style={{ right: 'var(--a4)', background: 'var(--fehler)', opacity: Math.min(1, -zug / SCHWELLE) }}>Nein</span>}
             {foto.entscheidung !== 'offen' && Math.abs(zug) <= 30 && <span className="urteil" style={{ right: 'var(--a4)', background: foto.entscheidung === 'ja' ? 'var(--gut)' : foto.entscheidung === 'nein' ? 'var(--fehler)' : 'var(--warn)' }}>{FILTER.find(([k]) => k === foto.entscheidung)![1]}</span>}
             <span className="info">{i + 1} / {liste.length} · {foto.aufnahme ? zeitText(foto.aufnahme) : 'Ohne Datum'}</span>
+            <div className="aendern">
+              <Knopf onClick={() => { merke({ fotoId: foto.id }); setDialog('datum') }}>Datum ändern</Knopf>
+              <Knopf onClick={() => { merke({ fotoId: foto.id }); setDialog('bearbeiten') }}>Zuschneiden und drehen</Knopf>
+            </div>
           </>
         ) : <div className="leer"><p>{filter === 'offen' ? 'Alles entschieden.' : 'In diesem Filter liegt kein Foto.'}</p><Knopf onClick={() => merke({ filter: 'alle' })}>Alle zeigen</Knopf></div>}
       </div>
@@ -93,6 +100,8 @@ export function Auswaehlen({ zuFotos }: { zuFotos: () => void }) {
         <Knopf art="ja" disabled={!foto} onClick={() => entscheide('ja')}>Ja</Knopf>
       </div>
       </div>
+      {dialog === 'datum' && foto && <DatumDialog foto={foto} zu={() => setDialog(null)} />}
+      {dialog === 'bearbeiten' && foto && <Bearbeiten foto={foto} zu={() => setDialog(null)} />}
       {vergleich && foto && <Vergleich gruppe={gruppe.length ? gruppe : [foto]} start={foto.id} urteile={urteile} zu={() => setVergleich(false)} />}
     </>
   )

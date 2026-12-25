@@ -56,7 +56,7 @@ export function CoverReiter() {
           <Feld name={`Breite des Buchrückens in mm (berechnet: ${mm(berechnet)} bei ${seiten} Seiten)`}><Text key={seiten} wert={mm(ruecken)} aendere={setzeRuecken} /></Feld>
         </div>
       </div>
-      <p className="leise klein">Unten auf die Rückseite druckt dm sein Logo und einen Barcode. Der Streifen bleibt deshalb frei.{!format.cover.geprueft && ` Das Covermaß für ${format.name} ist noch nicht am dm-Editor geprüft.`}</p>
+      <p className="leise klein">Unten auf die Rückseite druckt dm sein Logo und einen Barcode. Der Streifen bleibt deshalb frei.</p>
       {wahl && (
         <Dialog titel="Titelfoto wählen" zu={() => setWahl(false)} gross>
           <div className="minis">{gewaehlt.map((f) => <Miniatur key={f.id} foto={f} marke={false} an={f.id === foto?.id} onClick={() => { aendere((b) => ({ cover: { ...b.cover, foto: { fotoId: f.id, ausschnitt: MITTE } } })); setWahl(false) }} />)}</div>

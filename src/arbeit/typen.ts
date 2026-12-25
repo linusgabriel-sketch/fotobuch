@@ -1,7 +1,9 @@
 import type { FormatId } from '../konfig/formate'
+import type { Bearbeitung } from '../modell/typen'
 
 export type Auftrag =
   | { art: 'import'; bandId: string; urlaubId: string; dateien: File[] }
+  | { art: 'bearbeiten'; fotoId: string; bearbeitung: Bearbeitung | null }
   | { art: 'export'; bandId: string }
   | { art: 'testseiten'; formatId: FormatId }
   | { art: 'sicherung'; bandId: string }

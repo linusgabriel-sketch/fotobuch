@@ -2,15 +2,14 @@ import { REGELN } from '../konfig/regeln'
 import type { Band, Foto, Urlaub } from '../modell/typen'
 import { sekunden } from './zeit'
 
-/** Aufnahmezeit, dann Sekundenbruchteil, dann Name. Fotos ohne Zeit stehen am Ende. */
+/** Stelle in der Reihenfolge: von Hand gelegt oder nach Aufnahmezeit. Ohne beides ganz am Ende. */
+export const stelle = (f: Foto) => f.rang ?? (f.aufnahme ? sekunden(f.aufnahme) + Number('0.' + (f.subsek || '0')) : Infinity)
+
+/** Aufnahmezeit mit Sekundenbruchteil, dann Name. Fotos ohne Zeit stehen am Ende. */
 export function vergleiche(a: Foto, b: Foto): number {
-  if (a.aufnahme !== b.aufnahme) {
-    if (!a.aufnahme) return 1
-    if (!b.aufnahme) return -1
-    return a.aufnahme < b.aufnahme ? -1 : 1
-  }
-  const bruch = (f: Foto) => Number('0.' + (f.subsek || '0'))
-  return bruch(a) - bruch(b) || a.name.localeCompare(b.name, 'de', { numeric: true }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const x = stelle(a), y = stelle(b)
+  if (x !== y) return x < y ? -1 : 1
+  return a.name.localeCompare(b.name, 'de', { numeric: true }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 }
 
 export const sortiert = (fotos: Iterable<Foto>) => [...fotos].sort(vergleiche)
@@ -26,7 +25,7 @@ export function gruppen(fotos: Foto[], abstand: number = REGELN.gruppeSekunden):
   const aus: Foto[][] = []
   for (const f of fotos) {
     const vor = aus.at(-1)?.at(-1)
-    if (vor?.aufnahme && f.aufnahme && vor.urlaubId === f.urlaubId && sekunden(f.aufnahme) - sekunden(vor.aufnahme) <= abstand) aus.at(-1)!.push(f)
+    if (vor?.aufnahme && f.aufnahme && vor.urlaubId === f.urlaubId && Math.abs(sekunden(f.aufnahme) - sekunden(vor.aufnahme)) <= abstand) aus.at(-1)!.push(f)
     else aus.push([f])
   }
   return aus

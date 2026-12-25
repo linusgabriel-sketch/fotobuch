@@ -10,9 +10,10 @@ import type { Ergebnis } from '../logik/bearbeiten'
 import { autoLayout } from '../logik/autolayout'
 import { inBuchfolge } from '../logik/fotos'
 import { buchkontext } from '../logik/kontext'
-import type { Band, Foto, Seite } from '../modell/typen'
+import { orteNachDatum, verschiebe, type Ablage } from '../logik/reihenfolge'
+import { MITTE, type Band, type Bearbeitung, type Foto, type Platz, type Seite } from '../modell/typen'
 import { farbenAusFoto } from './farben'
-import { melde, sage } from './bausteine'
+import { arbeite, bildNeu, melde, sage } from './bausteine'
 
 interface Schritt { buch: Seite[] | null; seitenWunsch: number | null }
 
@@ -27,6 +28,13 @@ export interface BandWerkzeug {
   /** still = keine inhaltliche Änderung, der Export bleibt gültig */
   aendere(p: Partial<Band> | ((b: Band) => Partial<Band>), still?: boolean): void
   aendereFotos(ids: string[], p: Partial<Foto>, still?: boolean): void
+  /** Neue Aufnahmezeiten; Orte bleiben an ihrer Stelle */
+  setzeZeiten(zeiten: Map<string, string>): void
+  /** Foto innerhalb seines Urlaubs von Hand umsortieren */
+  verschiebeFoto(id: string, ziel: Ablage): void
+  /** Alle von Hand verschobenen Fotos eines Urlaubs wieder nach Datum ordnen */
+  ordneNachDatum(urlaubId: string): void
+  bearbeiteFoto(id: string, b: Bearbeitung | null): Promise<boolean>
   entferneFotos(ids: string[]): Promise<void>
   ladeFotos(): Promise<void>
   bearbeite(e: Ergebnis): boolean
@@ -115,6 +123,51 @@ export function BandRahmen({ id, zurueck, children }: { id: string; zurueck: () 
     if (!still) aendere({})
   }, [aendere, setzeFotos])
 
+  /** Einzelne Fotos und dazu passend die Orte ändern */
+  const setzeEinzeln = useCallback((neu: Map<string, Partial<Foto>>, orte: (vorher: Foto[], nachher: Foto[]) => Band['urlaube']) => {
+    const vorher = rohRef.current
+    const nachher = vorher.map((f) => (neu.has(f.id) ? { ...f, ...neu.get(f.id) } : f))
+    const urlaube = orte(vorher, nachher)
+    sichereSofort(() => speichereFotos(nachher.filter((f) => neu.has(f.id))))
+    setzeFotos(nachher)
+    aendere({ urlaube })
+  }, [aendere, setzeFotos])
+
+  const nachDatum = (bewegt: Set<string>) => (vorher: Foto[], nachher: Foto[]) => bandRef.current!.urlaube.map((u) => ({
+    ...u, abschnitte: orteNachDatum(u, vorher.filter((f) => f.urlaubId === u.id), nachher.filter((f) => f.urlaubId === u.id), bewegt),
+  }))
+  const setzeZeiten = useCallback<BandWerkzeug['setzeZeiten']>((zeiten) => {
+    setzeEinzeln(new Map([...zeiten].map(([id, aufnahme]) => [id, { aufnahme, zeitQuelle: 'hand', rang: null }])), nachDatum(new Set(zeiten.keys())))
+  }, [setzeEinzeln])
+  const ordneNachDatum = useCallback((urlaubId: string) => {
+    const ids = rohRef.current.filter((f) => f.urlaubId === urlaubId && f.rang != null).map((f) => f.id)
+    setzeEinzeln(new Map(ids.map((id) => [id, { rang: null }])), nachDatum(new Set(ids)))
+  }, [setzeEinzeln])
+
+  const verschiebeFoto = useCallback((id: string, ziel: Ablage) => {
+    const b = bandRef.current!
+    const u = b.urlaube.find((x) => x.id === rohRef.current.find((f) => f.id === id)?.urlaubId)
+    const e = u && verschiebe(u, rohRef.current.filter((f) => f.urlaubId === u.id), id, ziel)
+    if (!e) return
+    setzeEinzeln(new Map([...e.raenge].map(([x, rang]) => [x, { rang }])), () => b.urlaube.map((x) => (x === u ? { ...x, abschnitte: e.abschnitte } : x)))
+    melde(e.entfernterOrt ? `„${e.entfernterOrt}“ hatte nur dieses Foto. Der Ort ist entfernt.` : b.buch ? 'Verschoben. Im Buch gilt das nach „Neu anordnen“.' : 'Verschoben')
+  }, [setzeEinzeln])
+
+  const bearbeiteFoto = useCallback<BandWerkzeug['bearbeiteFoto']>(async (fotoId, bearbeitung) => {
+    await warteschlange
+    const p = await arbeite<Partial<Foto>>('Foto wird bearbeitet', { art: 'bearbeiten', fotoId, bearbeitung })
+    if (!p) return false
+    bildNeu(fotoId)
+    setzeFotos(rohRef.current.map((f) => (f.id === fotoId ? { ...f, ...p } : f)))
+    // Alte Ausschnitte im Buch passen nicht mehr zum neuen Bild
+    const mittig = (x: Platz): Platz => (x.fotoId === fotoId ? { ...x, ausschnitt: { ...MITTE } } : x)
+    const seiten = (b: Seite[] | null) => b?.map((s) => ({ ...s, plaetze: s.plaetze.map(mittig) })) ?? null
+    const b = bandRef.current!
+    verlauf.current = verlauf.current.map((v) => ({ ...v, buch: seiten(v.buch) }))
+    aendere({ buch: seiten(b.buch), cover: { ...b.cover, foto: mittig(b.cover.foto) } })
+    return true
+  }, [aendere, setzeFotos])
+
   const ladeFotos = useCallback(async () => {
     setzeFotos(await holeFotos(id))
     aendere({})
@@ -196,9 +249,9 @@ export function BandRahmen({ id, zurueck, children }: { id: string; zurueck: () 
     return {
       band, format: FORMATE[band.formatId], fotos, fotoVon: new Map(roh.map((f) => [f.id, f])),
       gewaehlt: fotos.filter((f) => f.entscheidung === 'ja'), kontext: buchkontext(band, roh, messer),
-      aendere, aendereFotos, entferneFotos, ladeFotos, bearbeite, ordneNeu, zurueck: zurueckNehmen, kannZurueck: verlauf.current.length > 0,
+      aendere, aendereFotos, setzeZeiten, verschiebeFoto, ordneNachDatum, bearbeiteFoto, entferneFotos, ladeFotos, bearbeite, ordneNeu, zurueck: zurueckNehmen, kannZurueck: verlauf.current.length > 0,
     }
-  }, [band, roh, messer, aendere, aendereFotos, entferneFotos, ladeFotos, bearbeite, ordneNeu, zurueckNehmen])
+  }, [band, roh, messer, aendere, aendereFotos, setzeZeiten, verschiebeFoto, ordneNachDatum, bearbeiteFoto, entferneFotos, ladeFotos, bearbeite, ordneNeu, zurueckNehmen])
 
   return wert ? <Ctx value={wert}>{children}</Ctx> : <div className="start"><p className="leise">Band wird geöffnet …</p></div>
 }

@@ -86,7 +86,7 @@ function Angaben({ zu, geloescht }: { zu: () => void; geloescht: () => void }) {
         <div style={{ flex: 1 }}><Feld name="Jahr"><Text wert={String(jahrVon(band))} aendere={(s) => { if (/^\d{4}$/.test(s)) aendere({ jahr: Number(s) }); else if (!s) aendere({ jahr: null }) }} /></Feld></div>
       </div>
       {doppelt && <p className="hinweis warn">Band {band.nummer} gibt es schon einmal im Regal.</p>}
-      <p className="leise klein">{format.name}, {format.einband} · Buchdesign {band.designVersion}{format.geprueft ? '' : ' · Format noch nicht am dm-Editor geprüft'}</p>
+      <p className="leise klein">{format.name}, {format.einband} · Buchdesign {band.designVersion}</p>
       <div className="reihe weit">
         <Knopf art="haupt" onClick={zu}>Fertig</Knopf>
         <Knopf art="gefahr" onClick={async () => {

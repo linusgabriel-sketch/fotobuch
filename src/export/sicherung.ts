@@ -6,12 +6,12 @@ import { REGELN } from '../konfig/regeln'
 import { inBuchfolge } from '../logik/fotos'
 import { jahrVon, neueId, type Band, type Foto } from '../modell/typen'
 import { Abgebrochen, type Sicherungsteil, type Steuerung } from '../arbeit/typen'
-import { ladeBild, verkleinere } from '../import/bild'
+import { ladeBild, verkleinere, wendeAn } from '../import/bild'
 import { leseMetadaten } from '../import/import'
 import { exportiereBand } from './export'
 import { baueZip, crc32, leseZip, type ZipDatei, type ZipEintrag } from './zip'
 
-export const SICHERUNG_VERSION = 1
+export const SICHERUNG_VERSION = 2
 
 interface Sicherungsfoto extends Foto { datei: string; teil: number }
 export interface Sicherungsdatei {
@@ -65,7 +65,7 @@ export async function sichere(bandId: string, s: Steuerung): Promise<Sicherungst
   const name = bandDateiname(band)
   return teile.map((dateien, i) => {
     const info: Sicherungsdatei = {
-      hinweis: 'Sicherung eines Fotobuchs. "Originale" enthält die unveränderten Fotos, "Seiten" die fertigen Druckseiten. Diese Datei beschreibt Aufbau, Texte und Auswahl; Maße in Millimetern.',
+      hinweis: 'Sicherung eines Bandes aus der App Fernweh. "Originale" enthält die unveränderten Fotos, "Seiten" die fertigen Druckseiten. Diese Datei beschreibt Aufbau, Texte und Auswahl; Maße in Millimetern.',
       sicherungVersion: SICHERUNG_VERSION, erstellt: new Date().toISOString(), teil: i + 1, teile: teile.length,
       band: band!, fotos: liste, format: FORMATE[band!.formatId], design: designVon(band!.designVersion),
     }
@@ -84,7 +84,7 @@ export async function stelleWiederHer(dateien: File[], s: Steuerung): Promise<{ 
     const liste = await leseZip(d)
     // Beim Neupacken kann ein Ordner davor stehen
     const j = liste.find((e) => /(^|\/)album\.json$/.test(e.pfad) && !e.pfad.startsWith('__MACOSX'))
-    if (!j) throw new Error(`„${d.name}“ ist keine Fotobuch-Sicherung.`)
+    if (!j) throw new Error(`„${d.name}“ ist keine Sicherung aus dieser App.`)
     const teil = JSON.parse(await (await j.lese()).text()) as Sicherungsdatei
     if (teil.sicherungVersion > SICHERUNG_VERSION) throw new Error('Die Sicherung stammt aus einer neueren App-Version. Bitte aktualisiere die App.')
     if (info && (info.band.id !== teil.band.id || info.band.geaendert !== teil.band.geaendert || info.teile !== teil.teile)) throw new Error('Die gewählten Dateien gehören nicht zur selben Sicherung.')
@@ -97,7 +97,6 @@ export async function stelleWiederHer(dateien: File[], s: Steuerung): Promise<{ 
   const fehlend = Array.from({ length: info.teile }, (_, i) => i + 1).filter((t) => !gefunden.has(t))
   if (fehlend.length) throw new Error(`Es fehlt Teil ${fehlend.join(', ')} von ${info.teile}. Wähle alle Teile gemeinsam aus.`)
   designVon(info.band.designVersion)
-  if (!FORMATE[info.band.formatId]) throw new Error('Das Buchformat kennt diese App-Version nicht.')
 
   const bandId = neueId()
   const ids = new Map(info.fotos.map((f) => [f.id, neueId()]))
@@ -112,7 +111,7 @@ export async function stelleWiederHer(dateien: File[], s: Steuerung): Promise<{ 
       const daten = await (await e.lese()).arrayBuffer()
       if (crc32([new Uint8Array(daten)]) !== e.crc) throw new Error(`„${f.name}“ ist in der Sicherung beschädigt.`)
       const original = new Blob([daten], { type: f.typ })
-      const bild = await ladeBild(original, (await leseMetadaten(daten)).drehung)
+      const bild = wendeAn(await ladeBild(original, (await leseMetadaten(daten)).drehung), f.bearbeitung)
       try {
         await speichereNeuesFoto({ ...f, id: ids.get(f.id)!, bandId }, original,
           await verkleinere(bild, REGELN.vorschauPx, 0.85), await verkleinere(bild, REGELN.miniaturPx, 0.8))
