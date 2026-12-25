@@ -68,11 +68,11 @@ if (process.argv[1].endsWith('durchlauf.mjs')) {
   await p.locator('.zoombild').first().dblclick()
   await p.screenshot({ path: 'testdaten/s5-vergleich.png' })
   await knopf(p, 'Fertig').click()
-  const stelle = await p.locator('.buehne .info').textContent()
+  const stelle = await p.locator('.fotozeile .info').textContent()
   await c.close()
   const n = await oeffne('testdaten/profil', { width: 1180, height: 820 })
   await n.p.locator('.buehne img').waitFor()
-  console.log('Neustart an derselben Stelle:', stelle === (await n.p.locator('.buehne .info').textContent()), stelle)
+  console.log('Neustart an derselben Stelle:', stelle === (await n.p.locator('.fotozeile .info').textContent()), stelle)
   await n.p.screenshot({ path: 'testdaten/s6-quer.png' })
   await n.c.close()
 }

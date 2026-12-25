@@ -5,6 +5,7 @@ import { BandRahmen } from './BandKontext'
 import { Ebenen, fehlertext, Knopf, sage } from './bausteine'
 import { Regal } from './Regal'
 import { Widmung } from './Widmung'
+import { useSofortAktuell } from './AppUpdate'
 
 /** Läuft die App vom Home-Bildschirm? */
 export const vomHomeBildschirm = () =>
@@ -59,6 +60,7 @@ export const merkeReiter = (id: string, r: Reiter) => {
 }
 
 function HomeHinweis({ zu }: { zu: () => void }) {
+  useSofortAktuell()
   return (
     <main className="start">
       <h1>Leg die App auf den Home-Bildschirm</h1>

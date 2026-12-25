@@ -39,7 +39,7 @@ ok('Datum gilt nur für dieses Foto', await p.locator('.dialog input[type=checkb
 const andereZeiten = async () => JSON.stringify((await fotos()).filter((f) => f.id !== e.id).map((f) => f.aufnahme)), zeitenVorher = await andereZeiten()
 const vorDatum = e.aufnahme
 await p.getByLabel('Aufnahmezeit').fill('2024-01-02T10:00'); await knopf('Datum speichern').click(); await p.waitForTimeout(300)
-ok('Foto rückt nach vorn', (await p.locator('.buehne .info').textContent()).startsWith('1 / 14'), vorDatum)
+ok('Foto rückt nach vorn', (await p.locator('.fotozeile .info').textContent()).startsWith('1 / 14'), vorDatum)
 ok('Andere Daten unverändert', zeitenVorher === await andereZeiten())
 await knopf('Datum ändern').click(); await p.getByLabel('Aufnahmezeit').fill(vorDatum.slice(0, 16)); await knopf('Datum speichern').click()
 // Gliedern

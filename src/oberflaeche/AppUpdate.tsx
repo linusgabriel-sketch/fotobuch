@@ -4,6 +4,7 @@ import { Knopf } from './bausteine'
 let wartend: ServiceWorker | null = null
 const hoerer = new Set<() => void>()
 const gefunden = (w: ServiceWorker) => { wartend = w; hoerer.forEach((h) => h()) }
+const uebernimm = () => wartend?.postMessage('uebernehmen')
 
 /** Meldet den Service Worker an. Neue Versionen übernehmen nie mitten in der Arbeit. */
 export function meldeOfflineAn() {
@@ -24,9 +25,14 @@ export function meldeOfflineAn() {
   })
 }
 
+/** Vor dem Hinzufügen zum Home-Bildschirm: gleich aktualisieren, sonst nimmt Safari den alten Namen und das alte Symbol. Zu verlieren gibt es dort nichts. */
+export function useSofortAktuell() {
+  useEffect(() => { uebernimm(); hoerer.add(uebernimm); return () => { hoerer.delete(uebernimm) } }, [])
+}
+
 export function AppUpdate() {
   const [, stupse] = useState(0)
   useEffect(() => { const h = () => stupse((n) => n + 1); hoerer.add(h); return () => { hoerer.delete(h) } }, [])
   if (!wartend) return null
-  return <div className="hinweis reihe weit"><span>Eine neue Version der App ist bereit.</span><Knopf onClick={() => wartend?.postMessage('uebernehmen')}>Jetzt aktualisieren</Knopf></div>
+  return <div className="hinweis reihe weit"><span>Eine neue Version der App ist bereit.</span><Knopf onClick={uebernimm}>Jetzt aktualisieren</Knopf></div>
 }

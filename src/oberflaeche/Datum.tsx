@@ -5,7 +5,7 @@ import { useBand } from './BandKontext'
 import { Bild, Dialog, Feld, Knopf, melde } from './bausteine'
 
 /** Aufnahmezeit eines Fotos ändern. Nur undatierte Fotos lassen sich auf Wunsch gemeinsam datieren. */
-export function DatumFeld({ foto, fertig }: { foto: Foto; fertig: () => void }) {
+export function DatumFeld({ foto, fertig, abbrechen }: { foto: Foto; fertig: () => void; abbrechen?: () => void }) {
   const { band, fotos, setzeZeiten } = useBand()
   const u = band.urlaube.find((x) => x.id === foto.urlaubId)
   const start = foto.aufnahme?.slice(0, 16) ?? (u?.von ? `${u.von}T12:00` : '')
@@ -24,7 +24,7 @@ export function DatumFeld({ foto, fertig }: { foto: Foto; fertig: () => void }) 
       {andere.length > 1 && (
         <label className="haken"><input type="checkbox" checked={alle} onChange={(e) => setAlle(e.target.checked)} />Für alle {andere.length} Fotos ohne Datum in „{u?.name}“ übernehmen</label>
       )}
-      <div className="reihe"><Knopf art="haupt" disabled={!gueltig || (!!foto.aufnahme && zeit === start)} onClick={speichere}>Datum speichern</Knopf></div>
+      <div className="reihe"><Knopf art="haupt" disabled={!gueltig || (!!foto.aufnahme && zeit === start)} onClick={speichere}>Datum speichern</Knopf>{abbrechen && <Knopf onClick={abbrechen}>Abbrechen</Knopf>}</div>
     </>
   )
 }
@@ -34,8 +34,7 @@ export function DatumDialog({ foto, zu }: { foto: Foto; zu: () => void }) {
     <Dialog titel="Datum ändern" zu={zu}>
       <div className="zoombild" style={{ height: '34vh', background: 'var(--flaeche-ruhig)' }}><Bild id={foto.id} art="vorschauen" /></div>
       <p className="leise klein">{foto.aufnahme ? `Bisher: ${zeitText(foto.aufnahme)}${foto.zeitQuelle === 'hand' ? ' (von Hand gesetzt)' : ''}` : 'Aufnahmezeit unbekannt'}. Das Foto rückt danach an die passende Stelle.</p>
-      <DatumFeld foto={foto} fertig={zu} />
-      <Knopf onClick={zu}>Abbrechen</Knopf>
+      <DatumFeld foto={foto} fertig={zu} abbrechen={zu} />
     </Dialog>
   )
 }

@@ -107,7 +107,7 @@ function OrtDialog({ foto, a, u, setze, mitAuftakt, eroeffnung, zu }: { mitAufta
         <Knopf art="haupt" disabled={!titel.trim()} onClick={() => { setze({ abschnitte: [...ohne, { id: a?.id ?? neueId(), titel: titel.trim(), abFotoId: a?.abFotoId ?? foto.id }] }); zu() }}>Ort speichern</Knopf>
         {a && <Knopf art="gefahr" onClick={() => { setze({ abschnitte: ohne }); zu() }}>Ort entfernen</Knopf>}
       </div>
-      <div className="reihe">
+      <div className="paar">
         <Knopf onClick={() => setDialog('datum')}>Datum ändern</Knopf>
         <Knopf onClick={() => setDialog('bearbeiten')}>Zuschneiden und drehen</Knopf>
       </div>
