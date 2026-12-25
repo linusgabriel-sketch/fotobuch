@@ -3,7 +3,6 @@ import { ergaenze } from '../src/daten/altbestand'
 import { dreheLinks, dreheRechts, ergebnismasse, fuellfaktor, istUnbearbeitet, UNBEARBEITET, zieheSchnitt } from '../src/logik/bearbeitung'
 import { gruppen, sortiert } from '../src/logik/fotos'
 import { orteNachDatum, ortJeFoto, verschiebe, type Ablage } from '../src/logik/reihenfolge'
-import { verschiebeZeit } from '../src/logik/zeit'
 import type { FormatId } from '../src/konfig/formate'
 import type { Band, Foto, Urlaub } from '../src/modell/typen'
 import { band, foto, urlaub, zufall } from './hilfen'
@@ -63,7 +62,6 @@ describe('Reihenfolge von Hand', () => {
     const mit = (z: string) => l.map((f) => (f.id === 'c' ? { ...f, aufnahme: z } : f))
     expect(orteNachDatum(u, l, mit('2025-07-01T10:00:00'), new Set('c'))[0].abFotoId).toBe('d')
     expect(orteNachDatum(u, l, mit('2026-07-01T10:02:30'), new Set('c'))[0].abFotoId).toBe('c')
-    expect(verschiebeZeit('2025-12-31T23:59:30', 60)).toBe('2026-01-01T00:00:30')
   })
   it('weit auseinander aufgenommene Nachbarn bilden keine Gruppe', () => {
     expect(gruppen([foto('b', { aufnahme: '2026-07-09T10:00:00' }), foto('a', { aufnahme: '2026-07-01T10:00:00' })]).length).toBe(2)

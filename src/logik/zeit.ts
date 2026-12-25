@@ -35,9 +35,6 @@ export function exifZeit(wert: unknown): string | null {
 /** Sekunden seit 1970, als wäre die Ortszeit UTC. Nur für Abstände. */
 export const sekunden = (iso: string) => Date.parse(iso + 'Z') / 1000
 
-/** Dieselbe Ortszeit, um Sekunden verschoben */
-export const verschiebeZeit = (iso: string, um: number) => new Date((sekunden(iso) + um) * 1000).toISOString().slice(0, 19)
-
 /** Für den Innenteil: "3. bis 7. Juni". Das Jahr steht nur dabei, wenn der Zeitraum über Silvester geht. */
 export function zeitraumImBuch(von: string | null, bis: string | null, aufnahmen: string[]): string {
   const t = zeitraumText(von, bis, aufnahmen)
