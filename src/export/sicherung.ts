@@ -65,7 +65,7 @@ export async function sichere(bandId: string, s: Steuerung): Promise<Sicherungst
   const name = bandDateiname(band)
   return teile.map((dateien, i) => {
     const info: Sicherungsdatei = {
-      hinweis: 'Sicherung eines Bandes aus der App Roam. "Originale" enthält die unveränderten Fotos, "Seiten" die fertigen Druckseiten. Diese Datei beschreibt Aufbau, Texte und Auswahl; Maße in Millimetern.',
+      hinweis: 'Sicherung eines Bandes aus der App Window Seat. "Originale" enthält die unveränderten Fotos, "Seiten" die fertigen Druckseiten. Diese Datei beschreibt Aufbau, Texte und Auswahl; Maße in Millimetern.',
       sicherungVersion: SICHERUNG_VERSION, erstellt: new Date().toISOString(), teil: i + 1, teile: teile.length,
       band: band!, fotos: liste, format: FORMATE[band!.formatId], design: designVon(band!.designVersion),
     }

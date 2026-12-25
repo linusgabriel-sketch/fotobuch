@@ -1,4 +1,4 @@
-# Roam
+# Window Seat
 
 Web-App fürs iPad: aus Urlaubsfotos werden Fotobuch-Bände im gleichen Design, als fertige Doppelseiten für das dm-Fotobuch. Alle Fotos bleiben auf dem Gerät, es gibt keinen Server und kein Konto.
 
